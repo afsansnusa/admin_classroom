@@ -873,6 +873,13 @@
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onclick="window.exportSubmissionsPdf()"
+                    class="px-3.5 py-2 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow hover:opacity-95 transition flex items-center gap-2"
+                  >
+                    <i data-lucide="file-down" class="w-4 h-4"></i> Ekspor PDF
+                  </button>
                   <select
                     id="filter-sub-course"
                     onchange="window.renderSubmissions()"
@@ -947,6 +954,14 @@
                 </button>
               </div>
               <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="btn-export-students-pdf"
+                  onclick="window.exportStudentsPdf()"
+                  class="px-4 py-2.5 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow flex items-center gap-2"
+                >
+                  <i data-lucide="file-down" class="w-4 h-4"></i> Ekspor PDF
+                </button>
                 <button
                   type="button"
                   id="btn-batch-nim"
@@ -1541,6 +1556,95 @@
         if (diffSec < 3600) return `${Math.floor(diffSec / 60)} mnt lalu`;
         if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} jam lalu`;
         return `${Math.floor(diffSec / 86400)} hari lalu`;
+      }
+
+      function getSubmissionTimestamp(submission) {
+        const timestamp = Date.parse(submission.waktu_kumpul || "");
+        return Number.isNaN(timestamp) ? 0 : timestamp;
+      }
+
+      function formatReportDate(value) {
+        if (!value) return "-";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime())
+          ? "-"
+          : date.toLocaleString("id-ID");
+      }
+
+      function escapeReportHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (character) => {
+          const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          };
+          return entities[character];
+        });
+      }
+
+      function openPdfReport(title, subtitle, headers, rows) {
+        const reportWindow = window.open("", "_blank");
+        if (!reportWindow) {
+          showToast(
+            "Jendela ekspor diblokir browser. Izinkan pop-up lalu coba lagi.",
+            "warning",
+          );
+          return;
+        }
+
+        const tableRows = rows
+          .map((row) => {
+            const cells = Array.isArray(row) ? row : row.cells;
+            const groupHeading =
+              !Array.isArray(row) && row.group
+                ? `<tr class="group-heading"><td colspan="${headers.length}">${escapeReportHtml(row.group)}</td></tr>`
+                : "";
+            return `${groupHeading}<tr>${cells
+              .map((cell) => `<td>${escapeReportHtml(cell)}</td>`)
+              .join("")}</tr>`;
+          })
+          .join("");
+        const generatedAt = new Date().toLocaleString("id-ID");
+
+        reportWindow.document.open();
+        reportWindow.document.write(`<!doctype html>
+          <html lang="id">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <title>${escapeReportHtml(title)}</title>
+              <style>
+                body { font-family: Arial, sans-serif; color: #1e293b; margin: 28px; }
+                h1 { font-size: 20px; margin: 0 0 6px; }
+                .subtitle, .generated { color: #64748b; font-size: 11px; }
+                .generated { margin: 8px 0 18px; }
+                table { border-collapse: collapse; width: 100%; font-size: 10px; }
+                th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; }
+                th { background: #f1f5f9; font-weight: 700; }
+                .group-heading td { background: #e8e7fd; color: #4338ca; font-weight: 700; }
+                @page { size: landscape; margin: 14mm; }
+                @media print { body { margin: 0; } thead { display: table-header-group; } tr { break-inside: avoid; } }
+              </style>
+            </head>
+            <body>
+              <h1>${escapeReportHtml(title)}</h1>
+              <div class="subtitle">${escapeReportHtml(subtitle)}</div>
+              <div class="generated">Dibuat: ${escapeReportHtml(generatedAt)}</div>
+              <table>
+                <thead><tr>${headers
+                  .map((header) => `<th>${escapeReportHtml(header)}</th>`)
+                  .join("")}</tr></thead>
+                <tbody>${tableRows || `<tr><td colspan="${headers.length}">Tidak ada data.</td></tr>`}</tbody>
+              </table>
+            </body>
+          </html>`);
+        reportWindow.document.close();
+        setTimeout(() => {
+          reportWindow.focus();
+          reportWindow.print();
+        }, 300);
       }
 
       // =========================================================================
@@ -2438,15 +2542,8 @@
         window.appNav("submissions");
       };
 
-      // C. RENDER MONITORING TUGAS & PENGUMPULAN
-      window.renderSubmissions = function () {
-        const tbody = document.getElementById("submissions-table-body");
-        const courseFilter =
-          document.getElementById("filter-sub-course")?.value || "ALL";
-        const statusFilter =
-          document.getElementById("filter-sub-status")?.value || "ALL";
-
-        const enriched = state.submissions
+      function getFilteredSubmissions(courseFilter, statusFilter) {
+        return state.submissions
           .map((sub) => {
             const student = state.students.find(
               (s) => s.id === sub.student_id,
@@ -2476,8 +2573,47 @@
               item.course.nama_kelas.toLowerCase().includes(state.searchQuery);
             return matchCourse && matchStatus && matchSearch;
           });
+      }
 
-        if (enriched.length === 0) {
+      function groupSubmissionsByAssignment(submissions) {
+        const groups = new Map();
+        submissions.forEach((item) => {
+          const key = JSON.stringify([item.course_id, item.assignment_id]);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(item);
+        });
+
+        return Array.from(groups.values())
+          .map((items) => ({
+            items: items.sort(
+              (a, b) =>
+                getSubmissionTimestamp(b) - getSubmissionTimestamp(a) ||
+                a.student.nama_siswa.localeCompare(b.student.nama_siswa, "id"),
+            ),
+            latestSubmission: Math.max(...items.map(getSubmissionTimestamp)),
+          }))
+          .sort(
+            (a, b) =>
+              b.latestSubmission - a.latestSubmission ||
+              a.items[0].assignment.judul_tugas.localeCompare(
+                b.items[0].assignment.judul_tugas,
+                "id",
+              ),
+          );
+      }
+
+      // C. RENDER MONITORING TUGAS & PENGUMPULAN
+      window.renderSubmissions = function () {
+        const tbody = document.getElementById("submissions-table-body");
+        const courseFilter =
+          document.getElementById("filter-sub-course")?.value || "ALL";
+        const statusFilter =
+          document.getElementById("filter-sub-status")?.value || "ALL";
+        const groups = groupSubmissionsByAssignment(
+          getFilteredSubmissions(courseFilter, statusFilter),
+        );
+
+        if (groups.length === 0) {
           tbody.innerHTML = `
           <tr>
             <td colspan="6" class="py-8 text-center text-slate-400">
@@ -2495,7 +2631,16 @@
           CREATED: `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 font-semibold text-[11px]">Belum Kumpul</span>`,
         };
 
-        tbody.innerHTML = enriched
+        tbody.innerHTML = groups
+          .map(
+            ({ items }) => `
+        <tr class="bg-slate-50/80">
+          <td colspan="6" class="py-2.5 px-4 font-bold text-brand">
+            ${items[0].assignment.judul_tugas}
+            <span class="font-medium text-slate-500">— ${items[0].course.nama_kelas} · ${items.length} pengumpulan</span>
+          </td>
+        </tr>
+        ${items
           .map(
             (item) => `
         <tr class="hover:bg-slate-50/80 transition">
@@ -2528,7 +2673,65 @@
         </tr>
       `,
           )
+          .join("")}
+      `,
+          )
           .join("");
+      };
+
+      window.exportSubmissionsPdf = function () {
+        const courseFilter =
+          document.getElementById("filter-sub-course")?.value || "ALL";
+        const statusFilter =
+          document.getElementById("filter-sub-status")?.value || "ALL";
+        const selectedCourse = state.courses.find(
+          (course) => course.id === courseFilter,
+        );
+        const statusLabels = {
+          TURNED_IN: "Terkumpul",
+          RETURNED: "Dinilai",
+          LATE: "Terlambat",
+          CREATED: "Belum Kumpul",
+        };
+        const rows = groupSubmissionsByAssignment(
+          getFilteredSubmissions(courseFilter, statusFilter),
+        ).flatMap(({ items }) =>
+          items.map((item, index) => ({
+            ...(index === 0
+              ? {
+                  group: `${item.assignment.judul_tugas} — ${item.course.nama_kelas}`,
+                }
+              : {}),
+            cells: [
+              item.student.nama_siswa,
+              item.student.email_siswa,
+              item.assignment.judul_tugas,
+              item.course.nama_kelas,
+              statusLabels[item.status_pengumpulan] ||
+                item.status_pengumpulan ||
+                "-",
+              formatReportDate(item.waktu_kumpul),
+              item.nilai !== null && item.nilai !== undefined
+                ? `${item.nilai} / ${item.assignment.poin_maksimal}`
+                : "-",
+            ],
+          })),
+        );
+
+        openPdfReport(
+          "Monitoring Pengumpulan Tugas",
+          `Kelas: ${selectedCourse?.nama_kelas || "Semua kelas"} · Status: ${statusLabels[statusFilter] || "Semua status"}`,
+          [
+            "Nama Siswa",
+            "Email",
+            "Tugas",
+            "Kelas",
+            "Status",
+            "Waktu Kumpul",
+            "Nilai",
+          ],
+          rows,
+        );
       };
 
       window.openGradeModal = function (submissionId) {
@@ -2614,6 +2817,9 @@
         const panelAsisten = document.getElementById("panel-data-asisten");
         const btnAdd = document.getElementById("btn-add-asisten");
         const btnBatchNim = document.getElementById("btn-batch-nim");
+        const btnExportStudents = document.getElementById(
+          "btn-export-students-pdf",
+        );
 
         if (tab === "siswa") {
           btnSiswa.className =
@@ -2624,6 +2830,7 @@
           panelAsisten.classList.add("hidden");
           btnAdd.classList.add("hidden");
           btnBatchNim?.classList.remove("hidden");
+          btnExportStudents?.classList.remove("hidden");
         } else {
           btnAsisten.className =
             "px-4 py-2 rounded-full text-xs font-semibold bg-brand text-white transition";
@@ -2633,6 +2840,7 @@
           panelSiswa.classList.add("hidden");
           btnAdd.classList.remove("hidden");
           btnBatchNim?.classList.add("hidden");
+          btnExportStudents?.classList.add("hidden");
         }
       };
 
@@ -2831,6 +3039,42 @@
         }
       }
 
+      window.exportStudentsPdf = function () {
+        const rows = state.students
+          .filter(
+            (student) =>
+              student.nama_siswa.toLowerCase().includes(state.searchQuery) ||
+              student.email_siswa.toLowerCase().includes(state.searchQuery),
+          )
+          .map((student) => {
+            const course = state.courses.find(
+              (item) => item.id === student.course_id,
+            );
+            const completedCount = state.submissions.filter(
+              (submission) =>
+                submission.student_id === student.id &&
+                ["TURNED_IN", "RETURNED", "LATE"].includes(
+                  submission.status_pengumpulan,
+                ),
+            ).length;
+
+            return [
+              student.nama_siswa,
+              student.email_siswa,
+              course?.nama_kelas || "-",
+              `${completedCount} Tugas`,
+              "Aktif",
+            ];
+          });
+
+        openPdfReport(
+          "Data Siswa Classroom",
+          "Direktori siswa yang sesuai dengan pencarian saat ini",
+          ["Nama Siswa", "Email Google", "Kelas", "Tugas Selesai", "Status"],
+          rows,
+        );
+      };
+
       window.openAddAssistantModal = function () {
         openModal(`
         <div class="flex items-center justify-between mb-4">
@@ -3025,11 +3269,17 @@
         const feedContainer = document.getElementById("right-panel-feed");
         const avatarCluster = document.getElementById("live-radar-avatars");
 
-        const items = state.submissions.filter((sub) =>
-          state.rightPanelTab === "activities"
-            ? ["TURNED_IN", "RETURNED", "LATE"].includes(sub.status_pengumpulan)
-            : sub.status_pengumpulan === "CREATED",
-        );
+        const items = state.submissions
+          .filter((sub) =>
+            state.rightPanelTab === "activities"
+              ? ["TURNED_IN", "RETURNED", "LATE"].includes(
+                  sub.status_pengumpulan,
+                )
+              : sub.status_pengumpulan === "CREATED",
+          )
+          .sort(
+            (a, b) => getSubmissionTimestamp(b) - getSubmissionTimestamp(a),
+          );
 
         if (items.length === 0) {
           feedContainer.innerHTML = `
