@@ -10,8 +10,15 @@
 
     <!-- PWA Manifest via Data URI (Single File Compliant) -->
     <link
+      id="app-manifest"
       rel="manifest"
       href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22ClassSync%20Pro%20-%20Google%20Classroom%20Admin%22%2C%22short_name%22%3A%22ClassSync%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8F9FE%22%2C%22theme_color%22%3A%22%237367F0%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2724%27%20fill%3D%27%237367F0%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2765%27%20font-size%3D%2748%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%20font-family%3D%27sans-serif%27%20font-weight%3D%27bold%27%3ECS%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D"
+    />
+    <link
+      id="app-favicon"
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%237367F0'/%3E%3Ctext x='50' y='66' font-size='48' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3ECS%3C/text%3E%3C/svg%3E"
     />
     <meta name="theme-color" content="#7367F0" />
 
@@ -900,6 +907,20 @@
                     <option value="LATE">Terlambat (Late)</option>
                     <option value="CREATED">Belum Mengumpulkan</option>
                   </select>
+                  <select
+                    id="filter-sub-work-type"
+                    onchange="window.renderSubmissions()"
+                    class="px-3.5 py-2 rounded-2xl bg-slate-100 text-xs font-semibold text-slate-700 outline-none"
+                  >
+                    <option value="ALL">Semua Jenis Tugas</option>
+                    <option value="ASSIGNMENT">Tugas</option>
+                    <option value="SHORT_ANSWER_QUESTION">
+                      Pertanyaan Jawaban Singkat
+                    </option>
+                    <option value="MULTIPLE_CHOICE_QUESTION">
+                      Pilihan Ganda
+                    </option>
+                  </select>
                 </div>
               </div>
 
@@ -1116,7 +1137,8 @@
                       </li>
                       <li>
                         <code>classroom.coursework.students</code> (Membaca
-                        tugas, submisi & update nilai)
+                        tugas, submisi, nilai, serta mengubah info dan tenggat
+                        tugas)
                       </li>
                     </ul>
                   </div>
@@ -1196,6 +1218,57 @@
                     </span>
                   </div>
                 </div>
+              </div>
+              <div
+                class="bg-white rounded-3xl p-6 shadow-soft border border-slate-100 space-y-4"
+              >
+                <div class="flex items-center gap-3">
+                  <div
+                    class="w-11 h-11 rounded-2xl bg-brand-light text-brand flex items-center justify-center"
+                  >
+                    <i data-lucide="image" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">
+                      Ikon Website
+                    </h2>
+                    <p class="text-xs text-slate-400">
+                      Pilih gambar untuk favicon dan ikon aplikasi di browser
+                      ini.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <img
+                    id="app-icon-preview"
+                    alt="Pratinjau ikon website"
+                    class="w-12 h-12 rounded-xl border border-slate-200 object-cover"
+                  />
+                  <label
+                    for="input-app-icon"
+                    class="px-4 py-2.5 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow cursor-pointer"
+                  >
+                    Pilih Gambar
+                  </label>
+                  <input
+                    type="file"
+                    id="input-app-icon"
+                    accept="image/*"
+                    class="hidden"
+                    onchange="window.handleAppIconUpload(this.files[0])"
+                  />
+                  <button
+                    type="button"
+                    onclick="window.resetAppIcon()"
+                    class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-semibold"
+                  >
+                    Kembalikan Ikon Awal
+                  </button>
+                </div>
+                <p class="text-[11px] text-slate-400">
+                  Gambar diproses menjadi ikon 256 × 256 dan tersimpan di
+                  browser ini.
+                </p>
               </div>
             </div>
           </section>
@@ -1413,6 +1486,12 @@
         assignments: [],
         submissions: [],
         assistants: [],
+      };
+
+      const WORK_TYPE_LABELS = {
+        ASSIGNMENT: "Tugas",
+        SHORT_ANSWER_QUESTION: "Pertanyaan Jawaban Singkat",
+        MULTIPLE_CHOICE_QUESTION: "Pilihan Ganda",
       };
 
       // Data dummy minimalis (maksimal 2 baris per tabel) - Hanya dipakai saat IS_PREVIEW === true
@@ -1646,6 +1725,104 @@
           reportWindow.print();
         }, 300);
       }
+
+      const defaultAppFavicon = document.getElementById("app-favicon").href;
+      const defaultAppManifest = document.getElementById("app-manifest").href;
+
+      function applyAppIcon(iconDataUrl) {
+        const favicon = document.getElementById("app-favicon");
+        const preview = document.getElementById("app-icon-preview");
+        if (iconDataUrl) {
+          favicon.href = iconDataUrl;
+          favicon.type = "image/png";
+          preview.src = iconDataUrl;
+          document.getElementById("app-manifest").href =
+            `data:application/manifest+json;charset=utf-8,${encodeURIComponent(
+              JSON.stringify({
+                name: "ClassSync Pro - Admin Google Classroom",
+                short_name: "ClassSync",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#F8F9FE",
+                theme_color: "#7367F0",
+                icons: [
+                  {
+                    src: iconDataUrl,
+                    sizes: "256x256",
+                    type: "image/png",
+                  },
+                ],
+              }),
+            )}`;
+          return;
+        }
+
+        favicon.href = defaultAppFavicon;
+        favicon.type = "image/svg+xml";
+        preview.src = defaultAppFavicon;
+        document.getElementById("app-manifest").href = defaultAppManifest;
+      }
+
+      window.handleAppIconUpload = function (file) {
+        if (!file) return;
+        if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+          document.getElementById("input-app-icon").value = "";
+          showToast(
+            "Pilih file gambar dengan ukuran maksimal 5 MB.",
+            "warning",
+          );
+          return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        document.getElementById("input-app-icon").value = "";
+        const image = new Image();
+        image.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          const canvas = document.createElement("canvas");
+          canvas.width = 256;
+          canvas.height = 256;
+          const context = canvas.getContext("2d");
+          if (!context) {
+            showToast("Browser tidak dapat memproses gambar ikon.", "error");
+            return;
+          }
+
+          const scale = Math.min(256 / image.width, 256 / image.height);
+          const width = Math.round(image.width * scale);
+          const height = Math.round(image.height * scale);
+          try {
+            context.drawImage(
+              image,
+              (256 - width) / 2,
+              (256 - height) / 2,
+              width,
+              height,
+            );
+            const iconDataUrl = canvas.toDataURL("image/png");
+            localStorage.setItem("classsync_app_icon", iconDataUrl);
+            applyAppIcon(iconDataUrl);
+            showToast("Ikon website berhasil diperbarui.", "success");
+          } catch (err) {
+            showToast(`Gagal menyimpan ikon: ${err.message}`, "error");
+          }
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          showToast("File gambar tidak dapat dibaca.", "error");
+        };
+        image.src = objectUrl;
+      };
+
+      window.resetAppIcon = function () {
+        try {
+          localStorage.removeItem("classsync_app_icon");
+          applyAppIcon(null);
+          showToast("Ikon website dikembalikan ke ikon awal.", "success");
+        } catch (err) {
+          showToast(`Gagal mengembalikan ikon: ${err.message}`, "error");
+        }
+      };
 
       // =========================================================================
       // 5. SISTEM AUTENTIKASI HYBRID (ADMIN SUPABASE AUTH & ASISTEN DB)
@@ -1942,7 +2119,15 @@
 
           state.courses = resCourses.data || [];
           state.students = resStudents.data || [];
-          state.assignments = resAssignments.data || [];
+          state.assignments = (resAssignments.data || []).map((assignment) => ({
+            ...assignment,
+            jenis_tugas:
+              assignment.jenis_tugas ||
+              localStorage.getItem(
+                `classsync_assignment_type_${assignment.id}`,
+              ) ||
+              "ASSIGNMENT",
+          }));
           state.submissions = resSubmissions.data || [];
           state.assistants = resAssistants.data || [];
         } catch (err) {
@@ -2106,13 +2291,15 @@
         await syncFromGoogleClassroomAPI();
       };
 
-      async function fetchGoogleClassroomEndpoint(endpoint) {
+      async function fetchGoogleClassroomEndpoint(endpoint, options = {}) {
         const res = await fetch(
           `https://classroom.googleapis.com/v1/${endpoint}`,
           {
+            ...options,
             headers: {
               Authorization: `Bearer ${state.googleAccessToken}`,
               Accept: "application/json",
+              ...(options.headers || {}),
             },
           },
         );
@@ -2128,7 +2315,23 @@
           const errBody = await res.json().catch(() => ({}));
           throw new Error(errBody.error?.message || `HTTP Error ${res.status}`);
         }
-        return res.json();
+        return res.status === 204 ? null : res.json();
+      }
+
+      async function fetchAllGoogleClassroomPages(endpoint, collectionName) {
+        const items = [];
+        let pageToken = null;
+        do {
+          const query = new URLSearchParams({ pageSize: "100" });
+          if (pageToken) query.set("pageToken", pageToken);
+          const separator = endpoint.includes("?") ? "&" : "?";
+          const page = await fetchGoogleClassroomEndpoint(
+            `${endpoint}${separator}${query.toString()}`,
+          );
+          items.push(...(page[collectionName] || []));
+          pageToken = page.nextPageToken || null;
+        } while (pageToken);
+        return items;
       }
 
       async function syncFromGoogleClassroomAPI() {
@@ -2141,28 +2344,33 @@
 
         try {
           // 1. Ambil Daftar Kelas Aktif (Teacher)
-          const coursesData = await fetchGoogleClassroomEndpoint(
+          const gCourses = await fetchAllGoogleClassroomPages(
             "courses?courseStates=ACTIVE&teacherId=me",
+            "courses",
           );
-          const gCourses = coursesData.courses || [];
+          let syncedStudentCount = 0;
 
           for (const gc of gCourses) {
             // Ambil Daftar Siswa pada kelas ini
-            const studentsData = await fetchGoogleClassroomEndpoint(
-              `courses/${gc.id}/students?pageSize=100`,
-            ).catch(() => ({ students: [] }));
-            const gStudents = studentsData.students || [];
+            const gStudents = await fetchAllGoogleClassroomPages(
+              `courses/${gc.id}/students`,
+              "students",
+            );
+            syncedStudentCount += gStudents.length;
 
             // Upsert Kelas ke Supabase
-            await supabase.from("classroom_courses").upsert({
-              id: gc.id,
-              nama_kelas: gc.name,
-              bagian: gc.section || "Umum",
-              kode_kelas: gc.enrollmentCode || "-",
-              jumlah_siswa: gStudents.length,
-              status_kelas: gc.courseState || "ACTIVE",
-              last_synced_at: new Date().toISOString(),
-            });
+            const { error: courseError } = await supabase
+              .from("classroom_courses")
+              .upsert({
+                id: gc.id,
+                nama_kelas: gc.name,
+                bagian: gc.section || "Umum",
+                kode_kelas: gc.enrollmentCode || "-",
+                jumlah_siswa: gStudents.length,
+                status_kelas: gc.courseState || "ACTIVE",
+                last_synced_at: new Date().toISOString(),
+              });
+            if (courseError) throw courseError;
 
             // Upsert Siswa ke Supabase & petakan google_user_id -> student_id UUID
             const studentMap = {};
@@ -2184,7 +2392,7 @@
                 ? `${fullName} (${nimMatch})`
                 : fullName;
 
-              const { data: upsertedStd } = await supabase
+              const { data: upsertedStd, error: studentError } = await supabase
                 .from("classroom_students")
                 .upsert(
                   {
@@ -2203,47 +2411,51 @@
                 .select()
                 .single();
 
+              if (studentError) throw studentError;
               if (upsertedStd) {
                 studentMap[gs.userId] = upsertedStd.id;
               }
             }
 
             // Ambil Daftar Tugas (CourseWork)
-            const cwData = await fetchGoogleClassroomEndpoint(
+            const gWorks = await fetchAllGoogleClassroomPages(
               `courses/${gc.id}/courseWork`,
-            ).catch(() => ({ courseWork: [] }));
-            const gWorks = cwData.courseWork || [];
+              "courseWork",
+            );
 
             for (const work of gWorks) {
+              const workType = work.workType || "ASSIGNMENT";
+              localStorage.setItem(
+                `classsync_assignment_type_${work.id}`,
+                workType,
+              );
               let dueIso = null;
               if (work.dueDate) {
                 const y = work.dueDate.year;
                 const m = String(work.dueDate.month).padStart(2, "0");
                 const d = String(work.dueDate.day).padStart(2, "0");
-                const hr = String(work.dueTime?.hours || 23).padStart(2, "0");
-                const min = String(work.dueTime?.minutes || 59).padStart(
-                  2,
-                  "0",
-                );
-                dueIso = new Date(
-                  `${y}-${m}-${d}T${hr}:${min}:00Z`,
-                ).toISOString();
+                const hr = work.dueTime?.hours ?? 23;
+                const min = work.dueTime?.minutes ?? 59;
+                dueIso = new Date(y, Number(m) - 1, d, hr, min).toISOString();
               }
 
-              await supabase.from("classroom_assignments").upsert({
-                id: work.id,
-                course_id: gc.id,
-                judul_tugas: work.title,
-                deskripsi: work.description || "",
-                tenggat_waktu: dueIso,
-                poin_maksimal: work.maxPoints || 100,
-              });
+              const { error: assignmentError } = await supabase
+                .from("classroom_assignments")
+                .upsert({
+                  id: work.id,
+                  course_id: gc.id,
+                  judul_tugas: work.title,
+                  deskripsi: work.description || "",
+                  tenggat_waktu: dueIso,
+                  poin_maksimal: work.maxPoints || 100,
+                });
+              if (assignmentError) throw assignmentError;
 
               // Ambil Pengumpulan Tugas Siswa (StudentSubmissions)
-              const subData = await fetchGoogleClassroomEndpoint(
+              const gSubs = await fetchAllGoogleClassroomPages(
                 `courses/${gc.id}/courseWork/${work.id}/studentSubmissions`,
-              ).catch(() => ({ studentSubmissions: [] }));
-              const gSubs = subData.studentSubmissions || [];
+                "studentSubmissions",
+              );
 
               for (const sub of gSubs) {
                 const mappedStudentId = studentMap[sub.userId];
@@ -2254,16 +2466,19 @@
                   mappedStatus = "LATE";
                 }
 
-                await supabase.from("classroom_submissions").upsert({
-                  id: sub.id,
-                  assignment_id: work.id,
-                  course_id: gc.id,
-                  student_id: mappedStudentId,
-                  status_pengumpulan: mappedStatus,
-                  nilai: sub.assignedGrade ?? null,
-                  waktu_kumpul: sub.updateTime || new Date().toISOString(),
-                  updated_at: new Date().toISOString(),
-                });
+                const { error: submissionError } = await supabase
+                  .from("classroom_submissions")
+                  .upsert({
+                    id: sub.id,
+                    assignment_id: work.id,
+                    course_id: gc.id,
+                    student_id: mappedStudentId,
+                    status_pengumpulan: mappedStatus,
+                    nilai: sub.assignedGrade ?? null,
+                    waktu_kumpul: sub.updateTime || new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                  });
+                if (submissionError) throw submissionError;
               }
             }
           }
@@ -2276,7 +2491,7 @@
             `Tersinkron: ${new Date().toLocaleTimeString("id-ID")}`;
           if (radarBadge) radarBadge.textContent = "LIVE REALTIME";
           showToast(
-            `Sinkronisasi selesai! ${gCourses.length} kelas diperbarui.`,
+            `Sinkronisasi selesai! ${gCourses.length} kelas dan ${syncedStudentCount} siswa diperbarui.`,
             "success",
           );
         } catch (err) {
@@ -2369,6 +2584,14 @@
         lucide.createIcons();
       }
 
+      function getCourseStudentCount(course) {
+        const rosterCount = state.students.filter(
+          (student) => student.course_id === course.id,
+        ).length;
+        const storedCount = Number(course.jumlah_siswa);
+        return rosterCount || (Number.isFinite(storedCount) ? storedCount : 0);
+      }
+
       // A. RENDER DASHBOARD OVERVIEW
       window.renderOverview = function () {
         const selectedCourse =
@@ -2443,7 +2666,7 @@
 
             <div class="text-center mb-4">
               <h4 class="text-sm font-bold text-slate-900 truncate" title="${course.nama_kelas}">${course.nama_kelas}</h4>
-              <p class="text-[11px] text-slate-400 mt-0.5">${course.bagian || "Umum"} • ${course.jumlah_siswa || 0} Siswa</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">${course.bagian || "Umum"} • ${getCourseStudentCount(course)} Siswa</p>
             </div>
 
             <div>
@@ -2511,7 +2734,7 @@
             <div class="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 text-center">
               <div>
                 <p class="text-[10px] text-slate-400">Siswa</p>
-                <p class="text-xs font-bold text-slate-800">${c.jumlah_siswa || 0}</p>
+                <p class="text-xs font-bold text-slate-800">${getCourseStudentCount(c)}</p>
               </div>
               <div>
                 <p class="text-[10px] text-slate-400">Tugas</p>
@@ -2542,7 +2765,11 @@
         window.appNav("submissions");
       };
 
-      function getFilteredSubmissions(courseFilter, statusFilter) {
+      function getFilteredSubmissions(
+        courseFilter,
+        statusFilter,
+        workTypeFilter,
+      ) {
         return state.submissions
           .map((sub) => {
             const student = state.students.find(
@@ -2562,6 +2789,9 @@
             const matchStatus =
               statusFilter === "ALL" ||
               item.status_pengumpulan === statusFilter;
+            const matchWorkType =
+              workTypeFilter === "ALL" ||
+              (item.assignment.jenis_tugas || "ASSIGNMENT") === workTypeFilter;
             const matchSearch =
               !state.searchQuery ||
               item.student.nama_siswa
@@ -2571,7 +2801,7 @@
                 .toLowerCase()
                 .includes(state.searchQuery) ||
               item.course.nama_kelas.toLowerCase().includes(state.searchQuery);
-            return matchCourse && matchStatus && matchSearch;
+            return matchCourse && matchStatus && matchWorkType && matchSearch;
           });
       }
 
@@ -2609,8 +2839,10 @@
           document.getElementById("filter-sub-course")?.value || "ALL";
         const statusFilter =
           document.getElementById("filter-sub-status")?.value || "ALL";
+        const workTypeFilter =
+          document.getElementById("filter-sub-work-type")?.value || "ALL";
         const groups = groupSubmissionsByAssignment(
-          getFilteredSubmissions(courseFilter, statusFilter),
+          getFilteredSubmissions(courseFilter, statusFilter, workTypeFilter),
         );
 
         if (groups.length === 0) {
@@ -2636,8 +2868,19 @@
             ({ items }) => `
         <tr class="bg-slate-50/80">
           <td colspan="6" class="py-2.5 px-4 font-bold text-brand">
-            ${items[0].assignment.judul_tugas}
-            <span class="font-medium text-slate-500">— ${items[0].course.nama_kelas} · ${items.length} pengumpulan</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                ${items[0].assignment.judul_tugas}
+                <span class="font-medium text-slate-500">— ${items[0].course.nama_kelas} · ${items.length} pengumpulan</span>
+              </span>
+              <button
+                type="button"
+                onclick="window.openAssignmentEditModal('${items[0].assignment.id}')"
+                class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-brand font-semibold text-[11px] transition"
+              >
+                Edit Info / Tenggat
+              </button>
+            </div>
           </td>
         </tr>
         ${items
@@ -2684,6 +2927,8 @@
           document.getElementById("filter-sub-course")?.value || "ALL";
         const statusFilter =
           document.getElementById("filter-sub-status")?.value || "ALL";
+        const workTypeFilter =
+          document.getElementById("filter-sub-work-type")?.value || "ALL";
         const selectedCourse = state.courses.find(
           (course) => course.id === courseFilter,
         );
@@ -2694,7 +2939,7 @@
           CREATED: "Belum Kumpul",
         };
         const rows = groupSubmissionsByAssignment(
-          getFilteredSubmissions(courseFilter, statusFilter),
+          getFilteredSubmissions(courseFilter, statusFilter, workTypeFilter),
         ).flatMap(({ items }) =>
           items.map((item, index) => ({
             ...(index === 0
@@ -2707,6 +2952,7 @@
               item.student.email_siswa,
               item.assignment.judul_tugas,
               item.course.nama_kelas,
+              WORK_TYPE_LABELS[item.assignment.jenis_tugas] || "Tugas",
               statusLabels[item.status_pengumpulan] ||
                 item.status_pengumpulan ||
                 "-",
@@ -2720,18 +2966,180 @@
 
         openPdfReport(
           "Monitoring Pengumpulan Tugas",
-          `Kelas: ${selectedCourse?.nama_kelas || "Semua kelas"} · Status: ${statusLabels[statusFilter] || "Semua status"}`,
+          `Kelas: ${selectedCourse?.nama_kelas || "Semua kelas"} · Status: ${statusLabels[statusFilter] || "Semua status"} · Jenis: ${WORK_TYPE_LABELS[workTypeFilter] || "Semua jenis tugas"}`,
           [
             "Nama Siswa",
             "Email",
             "Tugas",
             "Kelas",
+            "Jenis",
             "Status",
             "Waktu Kumpul",
             "Nilai",
           ],
           rows,
         );
+      };
+
+      window.openAssignmentEditModal = function (assignmentId) {
+        const assignment = state.assignments.find(
+          (item) => item.id === assignmentId,
+        );
+        if (!assignment) {
+          showToast("Data tugas tidak ditemukan.", "error");
+          return;
+        }
+
+        const deadline = assignment.tenggat_waktu
+          ? new Date(assignment.tenggat_waktu)
+          : null;
+        const deadlineDate =
+          deadline && !Number.isNaN(deadline.getTime())
+            ? new Date(
+                deadline.getTime() - deadline.getTimezoneOffset() * 60000,
+              )
+                .toISOString()
+                .slice(0, 10)
+            : "";
+        const deadlineTime =
+          deadline && !Number.isNaN(deadline.getTime())
+            ? new Date(
+                deadline.getTime() - deadline.getTimezoneOffset() * 60000,
+              )
+                .toISOString()
+                .slice(11, 16)
+            : "";
+
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900">Edit Info & Tenggat Tugas</h3>
+            <button type="button" onclick="window.closeModal()" class="text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="space-y-3 text-xs">
+            <p class="font-semibold text-slate-700">${escapeReportHtml(assignment.judul_tugas)}</p>
+            <div>
+              <label for="assignment-description" class="block font-semibold text-slate-700 mb-1">Info / Deskripsi Tugas</label>
+              <textarea id="assignment-description" rows="5" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none">${escapeReportHtml(assignment.deskripsi || "")}</textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="assignment-due-date" class="block font-semibold text-slate-700 mb-1">Tanggal Tenggat</label>
+                <input type="date" id="assignment-due-date" value="${deadlineDate}" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+              </div>
+              <div>
+                <label for="assignment-due-time" class="block font-semibold text-slate-700 mb-1">Waktu Tenggat</label>
+                <input type="time" id="assignment-due-time" value="${deadlineTime}" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400">Kosongkan tanggal untuk menghapus tenggat. Perubahan disimpan ke Google Classroom dan database.</p>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="window.closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
+              <button type="button" onclick="window.saveAssignmentDetails('${assignment.id}')" class="px-5 py-2.5 rounded-2xl hero-gradient text-white font-semibold shadow-glow">Simpan Perubahan</button>
+            </div>
+          </div>
+        `);
+      };
+
+      window.saveAssignmentDetails = async function (assignmentId) {
+        const assignment = state.assignments.find(
+          (item) => item.id === assignmentId,
+        );
+        if (!assignment) {
+          showToast("Data tugas tidak ditemukan.", "error");
+          return;
+        }
+
+        const description = document
+          .getElementById("assignment-description")
+          .value.trim();
+        const dateValue = document.getElementById("assignment-due-date").value;
+        const timeValue =
+          document.getElementById("assignment-due-time").value || "23:59";
+        let dueIso = null;
+        let dueDate = null;
+        let dueTime = null;
+
+        if (dateValue) {
+          const localDeadline = new Date(`${dateValue}T${timeValue}`);
+          if (Number.isNaN(localDeadline.getTime())) {
+            showToast("Tanggal atau waktu tenggat tidak valid.", "warning");
+            return;
+          }
+          dueIso = localDeadline.toISOString();
+          const [year, month, day] = dateValue.split("-").map(Number);
+          const [hours, minutes] = timeValue.split(":").map(Number);
+          dueDate = { year, month, day };
+          dueTime = { hours, minutes };
+        }
+
+        if (IS_PREVIEW) {
+          Object.assign(assignment, {
+            deskripsi: description,
+            tenggat_waktu: dueIso,
+          });
+          window.closeModal();
+          renderAllViews();
+          showToast("Info dan tenggat tugas diperbarui (Preview).", "success");
+          return;
+        }
+
+        if (!state.googleAccessToken) {
+          showToast(
+            "Hubungkan Google Classroom terlebih dahulu untuk mengubah data tugas.",
+            "warning",
+          );
+          return;
+        }
+
+        let classroomUpdated = false;
+        try {
+          await fetchGoogleClassroomEndpoint(
+            `courses/${assignment.course_id}/courseWork/${assignment.id}?updateMask=description,dueDate,dueTime`,
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                description,
+                dueDate,
+                dueTime,
+              }),
+            },
+          );
+          classroomUpdated = true;
+
+          const { error } = await supabase
+            .from("classroom_assignments")
+            .update({
+              deskripsi: description,
+              tenggat_waktu: dueIso,
+            })
+            .eq("id", assignment.id);
+          if (error) throw error;
+
+          Object.assign(assignment, {
+            deskripsi: description,
+            tenggat_waktu: dueIso,
+          });
+          window.closeModal();
+          renderAllViews();
+          showToast("Info dan tenggat tugas berhasil diperbarui.", "success");
+        } catch (err) {
+          if (classroomUpdated) {
+            Object.assign(assignment, {
+              deskripsi: description,
+              tenggat_waktu: dueIso,
+            });
+            renderAllViews();
+            showToast(
+              `Classroom berhasil diperbarui, tetapi database gagal disimpan: ${err.message}`,
+              "error",
+            );
+            return;
+          }
+          showToast(`Gagal memperbarui tugas: ${err.message}`, "error");
+        }
       };
 
       window.openGradeModal = function (submissionId) {
@@ -3343,6 +3751,7 @@
       // 10. BOOTSTRAP APLIKASI
       // =========================================================================
       document.addEventListener("DOMContentLoaded", async () => {
+        applyAppIcon(localStorage.getItem("classsync_app_icon"));
         setupAuthUI();
         await checkExistingSession();
         lucide.createIcons();
