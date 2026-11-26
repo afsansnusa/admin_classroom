@@ -1,0 +1,2929 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>ClassSync Pro — Admin Google Classroom</title>
+
+    <!-- PWA Manifest via Data URI (Single File Compliant) -->
+    <link
+      rel="manifest"
+      href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22ClassSync%20Pro%20-%20Google%20Classroom%20Admin%22%2C%22short_name%22%3A%22ClassSync%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8F9FE%22%2C%22theme_color%22%3A%22%237367F0%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2724%27%20fill%3D%27%237367F0%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2765%27%20font-size%3D%2748%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%20font-family%3D%27sans-serif%27%20font-weight%3D%27bold%27%3ECS%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D"
+    />
+    <meta name="theme-color" content="#7367F0" />
+
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Identity Services (OAuth 2.0 Client-Side untuk Google Classroom API) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Poppins", "sans-serif"],
+            },
+            colors: {
+              canvas: "#F8F9FE",
+              brand: {
+                DEFAULT: "#7367F0",
+                dark: "#6254E8",
+                light: "#EEECFE",
+              },
+              accent: {
+                pink: "#FF7597",
+                pinkDark: "#FF5C85",
+              },
+            },
+            boxShadow: {
+              soft: "0 10px 25px -5px rgba(115, 103, 240, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.02)",
+              glow: "0 12px 24px -6px rgba(115, 103, 240, 0.35)",
+              pinkGlow: "0 12px 24px -6px rgba(255, 117, 151, 0.35)",
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      /* Full-Page Overlay Menutupi Elemen Bawaan Blogger Tanpa Edit XML */
+      #classsync-root {
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        background-color: #f8f9fe;
+        font-family: "Poppins", sans-serif;
+        color: #1e2022;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Custom Scrollbar Halus */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      /* Glassmorphism Utilities */
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+      }
+
+      .glass-card-inner {
+        background: rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+      }
+
+      .hero-gradient {
+        background: linear-gradient(135deg, #7367f0 0%, #6254e8 100%);
+      }
+
+      .pink-gradient {
+        background: linear-gradient(135deg, #ff7597 0%, #ff5c85 100%);
+      }
+
+      /* Responsif Navigasi Desktop vs Mobile */
+      @media (min-width: 1024px) {
+        .desktop-sidebar {
+          display: flex !important;
+        }
+        .mobile-bottom-nav {
+          display: none !important;
+        }
+      }
+
+      @media (max-width: 1023px) {
+        .desktop-sidebar {
+          display: none !important;
+        }
+        .mobile-bottom-nav {
+          display: flex !important;
+        }
+      }
+
+      /* Animasi Halus */
+      @keyframes pulseDot {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.4);
+          opacity: 0.6;
+        }
+      }
+      .live-dot {
+        animation: pulseDot 2s infinite ease-in-out;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="classsync-root">
+      <!-- Toast Notification Container (Pengganti alert/confirm) -->
+      <div
+        id="toast-container"
+        class="fixed top-4 right-4 z-[1000001] flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+      ></div>
+
+      <!-- Custom Modal Container -->
+      <div
+        id="modal-container"
+        class="hidden fixed inset-0 z-[1000000] bg-slate-900/40 backdrop-blur-sm items-center justify-center p-4"
+      >
+        <div
+          id="modal-box"
+          class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-slate-100 transform transition-all"
+        ></div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- HALAMAN LOGIN (HYBRID: ADMIN SUPABASE AUTH & ASISTEN/CO-TRAINER DB)   -->
+      <!-- ===================================================================== -->
+      <div
+        id="auth-screen"
+        class="w-full h-full overflow-y-auto flex items-center justify-center p-4 relative bg-gradient-to-br from-[#F8F9FE] via-[#EEF0FF] to-[#F8F9FE]"
+      >
+        <!-- Dekorasi Latar Belakang -->
+        <div
+          class="absolute top-10 left-10 w-72 h-72 bg-brand/10 rounded-full blur-3xl pointer-events-none"
+        ></div>
+        <div
+          class="absolute bottom-10 right-10 w-80 h-80 bg-accent-pink/10 rounded-full blur-3xl pointer-events-none"
+        ></div>
+
+        <div
+          class="w-full max-w-md glass-panel rounded-3xl shadow-soft p-8 relative z-10 border border-white"
+        >
+          <!-- Badge Mode Preview (Hanya Tampil Jika IS_PREVIEW === true) -->
+          <div
+            id="preview-login-banner"
+            class="hidden mb-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <span
+                class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800"
+              >
+                <span class="w-2 h-2 rounded-full bg-amber-500 live-dot"></span>
+                Mode Preview Aktif
+              </span>
+              <span class="text-[11px] text-amber-600 font-medium"
+                >Data Lokal</span
+              >
+            </div>
+            <p class="text-[11px] text-amber-700 mb-2.5 leading-relaxed">
+              Gunakan pintasan di bawah untuk menguji antarmuka tanpa koneksi
+              Supabase asli:
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                id="btn-quick-admin"
+                class="py-2 px-3 rounded-xl bg-brand text-white text-xs font-semibold hover:bg-brand-dark transition flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Masuk
+                Pengajar
+              </button>
+              <button
+                type="button"
+                id="btn-quick-user"
+                class="py-2 px-3 rounded-xl bg-white text-slate-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100/50 transition flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="user-check" class="w-3.5 h-3.5"></i> Masuk
+                Asisten
+              </button>
+            </div>
+          </div>
+
+          <!-- Logo & Judul -->
+          <div class="text-center mb-6">
+            <div
+              class="w-14 h-14 hero-gradient rounded-2xl mx-auto flex items-center justify-center text-white shadow-glow mb-3"
+            >
+              <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+              ClassSync Pro
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">
+              Portal Admin & Monitoring Real-Time Google Classroom
+            </p>
+          </div>
+
+          <!-- Switcher Role Login (Hybrid Architecture) -->
+          <div class="grid grid-cols-2 p-1.5 bg-slate-100 rounded-full mb-6">
+            <button
+              type="button"
+              id="tab-role-admin"
+              class="py-2 px-4 rounded-full text-xs font-semibold transition-all bg-brand text-white shadow-sm"
+            >
+              Pengajar (Admin)
+            </button>
+            <button
+              type="button"
+              id="tab-role-user"
+              class="py-2 px-4 rounded-full text-xs font-semibold transition-all text-slate-500 hover:text-slate-800"
+            >
+              Asisten / Monitor
+            </button>
+          </div>
+
+          <!-- Form Login Admin (Supabase Auth) -->
+          <form id="form-login-admin" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5"
+                >Email Pengajar</label
+              >
+              <div class="relative">
+                <i
+                  data-lucide="mail"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                ></i>
+                <input
+                  type="email"
+                  id="admin-email"
+                  required
+                  placeholder="pengajar@sekolah.sch.id"
+                  class="w-full pl-10 pr-4 py-2.5 bg-slate-100/80 border border-transparent focus:border-brand focus:bg-white rounded-2xl text-sm outline-none transition"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5"
+                >Kata Sandi</label
+              >
+              <div class="relative">
+                <i
+                  data-lucide="lock"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                ></i>
+                <input
+                  type="password"
+                  id="admin-password"
+                  required
+                  placeholder="••••••••"
+                  class="w-full pl-10 pr-4 py-2.5 bg-slate-100/80 border border-transparent focus:border-brand focus:bg-white rounded-2xl text-sm outline-none transition"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              id="btn-submit-admin"
+              class="w-full py-3 rounded-2xl hero-gradient text-white font-semibold text-sm shadow-glow hover:opacity-95 transition flex items-center justify-center gap-2"
+            >
+              <span>Masuk ke Dashboard</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </form>
+
+          <!-- Form Login Asisten / User (Tabel users_akses Supabase) -->
+          <form id="form-login-user" class="space-y-4 hidden">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5"
+                >Username / ID Asisten</label
+              >
+              <div class="relative">
+                <i
+                  data-lucide="user"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                ></i>
+                <input
+                  type="text"
+                  id="user-username"
+                  required
+                  placeholder="contoh: asisten_lab01"
+                  class="w-full pl-10 pr-4 py-2.5 bg-slate-100/80 border border-transparent focus:border-brand focus:bg-white rounded-2xl text-sm outline-none transition"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5"
+                >Password Akses</label
+              >
+              <div class="relative">
+                <i
+                  data-lucide="key-round"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                ></i>
+                <input
+                  type="password"
+                  id="user-password"
+                  required
+                  placeholder="••••••••"
+                  class="w-full pl-10 pr-4 py-2.5 bg-slate-100/80 border border-transparent focus:border-brand focus:bg-white rounded-2xl text-sm outline-none transition"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              id="btn-submit-user"
+              class="w-full py-3 rounded-2xl hero-gradient text-white font-semibold text-sm shadow-glow hover:opacity-95 transition flex items-center justify-center gap-2"
+            >
+              <span>Masuk Sebagai Asisten</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- MAIN DASHBOARD SHELL (3-KOLOM DESKTOP + FLOATING BOTTOM BAR MOBILE)   -->
+      <!-- ===================================================================== -->
+      <div
+        id="app-shell"
+        class="hidden w-full h-full flex-1 flex overflow-hidden p-0 lg:p-4 gap-4"
+      >
+        <!-- 1. LEFT VERTICAL ICON SIDEBAR (DESKTOP) -->
+        <aside
+          class="desktop-sidebar w-[76px] shrink-0 hero-gradient rounded-3xl flex-col items-center py-6 justify-between text-white shadow-glow"
+        >
+          <!-- Top Brand / Notification -->
+          <div class="flex flex-col items-center gap-6">
+            <button
+              type="button"
+              onclick="window.appNav('overview')"
+              title="ClassSync Pro"
+              class="w-11 h-11 rounded-2xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition relative"
+            >
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span
+                id="notif-badge"
+                class="w-2.5 h-2.5 rounded-full bg-accent-pink border-2 border-brand absolute top-2 right-2"
+              ></span>
+            </button>
+
+            <!-- Navigation Icons (5 Menu Utama Sesuai Kesepakatan) -->
+            <nav
+              class="flex flex-col items-center gap-3 mt-2"
+              id="desktop-nav-items"
+            >
+              <button
+                type="button"
+                data-menu="overview"
+                onclick="window.appNav('overview')"
+                title="Dashboard Overview"
+                class="nav-btn w-12 h-12 rounded-2xl flex items-center justify-center transition-all bg-white text-brand shadow-md"
+              >
+                <i data-lucide="home" class="w-5 h-5"></i>
+              </button>
+              <button
+                type="button"
+                data-menu="courses"
+                onclick="window.appNav('courses')"
+                title="Manajemen Kelas & Sync Classroom"
+                class="nav-btn w-12 h-12 rounded-2xl flex items-center justify-center transition-all text-white/75 hover:bg-white/15 hover:text-white"
+              >
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+              </button>
+              <button
+                type="button"
+                data-menu="submissions"
+                onclick="window.appNav('submissions')"
+                title="Monitoring Tugas & Pengumpulan"
+                class="nav-btn w-12 h-12 rounded-2xl flex items-center justify-center transition-all text-white/75 hover:bg-white/15 hover:text-white"
+              >
+                <i data-lucide="file-check-2" class="w-5 h-5"></i>
+              </button>
+              <button
+                type="button"
+                data-menu="students"
+                onclick="window.appNav('students')"
+                title="Data Siswa & Akses Asisten"
+                class="nav-btn w-12 h-12 rounded-2xl flex items-center justify-center transition-all text-white/75 hover:bg-white/15 hover:text-white"
+              >
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </button>
+              <button
+                type="button"
+                data-menu="settings"
+                onclick="window.appNav('settings')"
+                title="Pengaturan & Google Classroom API"
+                class="nav-btn w-12 h-12 rounded-2xl flex items-center justify-center transition-all text-white/75 hover:bg-white/15 hover:text-white"
+              >
+                <i data-lucide="settings" class="w-5 h-5"></i>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Bottom Logout Button -->
+          <button
+            type="button"
+            onclick="window.handleLogout()"
+            title="Keluar Aplikasi"
+            class="w-12 h-12 rounded-2xl text-white/80 hover:bg-white/15 hover:text-white flex items-center justify-center transition"
+          >
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+          </button>
+        </aside>
+
+        <!-- 2. CENTER MAIN WORKSPACE -->
+        <main
+          class="flex-1 h-full overflow-y-auto px-4 pt-4 pb-24 lg:px-4 lg:py-2 flex flex-col gap-5"
+        >
+          <!-- Banner Indikator Preview (Otomatis Hilang saat IS_PREVIEW = false) -->
+          <div
+            id="preview-top-bar"
+            class="hidden px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div
+              class="flex items-center gap-2 text-xs text-amber-800 font-medium"
+            >
+              <span class="w-2 h-2 rounded-full bg-amber-500 live-dot"></span>
+              <span
+                ><strong>Mode Preview Aktif:</strong> Menggunakan memori lokal
+                sementara. Ubah <code>IS_PREVIEW = false</code> untuk produksi
+                Supabase & Google Classroom API.</span
+              >
+            </div>
+            <span
+              class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-200/70 text-amber-900"
+              >Sandbox</span
+            >
+          </div>
+
+          <!-- Top Header Bar (Sesuai Referensi UI) -->
+          <header class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p
+                id="header-subtitle"
+                class="text-xs font-medium text-slate-400"
+              >
+                Primary
+              </p>
+              <h1
+                id="header-title"
+                class="text-2xl font-bold text-slate-900 tracking-tight"
+              >
+                Dashboard
+              </h1>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <!-- Search Pill Input -->
+              <div class="relative hidden sm:block w-64">
+                <i
+                  data-lucide="search"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                ></i>
+                <input
+                  type="text"
+                  id="global-search"
+                  oninput="window.handleGlobalSearch(this.value)"
+                  placeholder="Cari kelas, tugas, siswa..."
+                  class="w-full pl-10 pr-4 py-2 bg-white border border-slate-100 rounded-full text-xs text-slate-700 placeholder-slate-400 shadow-sm focus:border-brand outline-none transition"
+                />
+              </div>
+
+              <!-- Google Classroom Sync Quick Status Button -->
+              <button
+                type="button"
+                onclick="window.triggerGoogleClassroomSync()"
+                id="btn-header-sync"
+                class="px-3.5 py-2 rounded-full bg-white border border-slate-100 hover:border-brand/40 text-xs font-semibold text-slate-700 shadow-sm flex items-center gap-2 transition"
+              >
+                <span
+                  id="gapi-status-dot"
+                  class="w-2 h-2 rounded-full bg-slate-300"
+                ></span>
+                <span class="hidden md:inline" id="gapi-status-label"
+                  >Sync Classroom</span
+                >
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-brand"></i>
+              </button>
+
+              <!-- User Profile Avatar -->
+              <div
+                class="flex items-center gap-2.5 bg-white pl-2 pr-3 py-1.5 rounded-full border border-slate-100 shadow-sm"
+              >
+                <div
+                  id="user-avatar-initials"
+                  class="w-8 h-8 rounded-full hero-gradient text-white text-xs font-bold flex items-center justify-center"
+                >
+                  AD
+                </div>
+                <div class="hidden md:block text-left">
+                  <p
+                    id="user-display-name"
+                    class="text-xs font-semibold text-slate-800 leading-tight"
+                  >
+                    Pengajar
+                  </p>
+                  <p
+                    id="user-display-role"
+                    class="text-[10px] text-slate-400 leading-tight"
+                  >
+                    Admin
+                  </p>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <!-- VIEW 1: DASHBOARD OVERVIEW (BENTO GRID SESUAI REFERENSI GAMBAR) -->
+          <section id="view-overview" class="space-y-5">
+            <!-- Top Bento Row: Hero Chart Card (Left) + 2 Stacked Highlight Cards (Right) -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <!-- Hero Gradient Overview Card (8 cols) -->
+              <div
+                class="xl:col-span-8 hero-gradient rounded-3xl p-6 text-white shadow-glow flex flex-col justify-between relative overflow-hidden"
+              >
+                <div
+                  class="flex items-center justify-between mb-4 relative z-10"
+                >
+                  <div>
+                    <h2 class="text-base font-semibold tracking-tight">
+                      Overview Pengumpulan Tugas
+                    </h2>
+                    <p class="text-[11px] text-white/70">
+                      Statistik real-time tingkat ketuntasan seluruh kelas
+                    </p>
+                  </div>
+                  <select
+                    id="overview-course-filter"
+                    onchange="window.renderOverview()"
+                    class="bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3.5 py-1.5 rounded-full border border-white/20 outline-none cursor-pointer"
+                  >
+                    <option value="ALL" class="text-slate-800">
+                      Semua Kelas
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Smooth Spline Area SVG Chart (Terinspirasi langsung dari gambar) -->
+                <div
+                  class="relative w-full h-44 my-1 select-none"
+                  id="hero-chart-container"
+                >
+                  <svg
+                    viewBox="0 0 600 160"
+                    class="w-full h-full overflow-visible"
+                  >
+                    <defs>
+                      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop
+                          offset="0%"
+                          stop-color="#FF7597"
+                          stop-opacity="0.45"
+                        />
+                        <stop
+                          offset="100%"
+                          stop-color="#7367F0"
+                          stop-opacity="0.0"
+                        />
+                      </linearGradient>
+                    </defs>
+                    <!-- Vertical Highlight Pillar -->
+                    <rect
+                      x="216"
+                      y="18"
+                      width="36"
+                      height="122"
+                      rx="18"
+                      fill="rgba(255,255,255,0.12)"
+                    />
+                    <!-- Area & Smooth Curve -->
+                    <path
+                      d="M 10 115 C 50 115, 70 70, 110 75 C 150 80, 175 110, 205 65 C 225 35, 245 35, 265 70 C 295 115, 330 65, 370 85 C 410 105, 445 45, 490 65 C 530 82, 560 55, 590 48 L 590 140 L 10 140 Z"
+                      fill="url(#areaGrad)"
+                    />
+                    <path
+                      d="M 10 115 C 50 115, 70 70, 110 75 C 150 80, 175 110, 205 65 C 225 35, 245 35, 265 70 C 295 115, 330 65, 370 85 C 410 105, 445 45, 490 65 C 530 82, 560 55, 590 48"
+                      fill="none"
+                      stroke="#FF85A2"
+                      stroke-width="3.5"
+                      stroke-linecap="round"
+                    />
+                    <!-- Active Node Point -->
+                    <circle
+                      cx="234"
+                      cy="43"
+                      r="7"
+                      fill="#FF7597"
+                      stroke="#FFFFFF"
+                      stroke-width="3"
+                    />
+                  </svg>
+
+                  <!-- Floating Tooltip Pill -->
+                  <div
+                    class="absolute top-2 left-[42%] glass-card-inner px-3 py-1.5 rounded-xl text-left shadow-lg"
+                  >
+                    <p
+                      id="chart-tooltip-val"
+                      class="text-xs font-bold text-white leading-tight"
+                    >
+                      0 Tugas
+                    </p>
+                    <p class="text-[10px] text-white/80 leading-tight">
+                      Terkumpul
+                    </p>
+                  </div>
+
+                  <!-- X-Axis Months / Weeks -->
+                  <div
+                    class="flex justify-between text-[10px] text-white/70 px-2 mt-1"
+                  >
+                    <span>Mgg 1</span>
+                    <span>Mgg 2</span>
+                    <span>Mgg 3</span>
+                    <span
+                      class="bg-white text-brand font-bold px-2.5 py-0.5 rounded-full shadow-sm"
+                      >Aktif</span
+                    >
+                    <span>Mgg 5</span>
+                    <span>Mgg 6</span>
+                    <span>Mgg 7</span>
+                    <span>Mgg 8</span>
+                  </div>
+                </div>
+
+                <!-- 3 Bottom Metric Pillars (Sesuai Gambar Referensi) -->
+                <div class="grid grid-cols-3 gap-3 mt-4 pt-2">
+                  <div class="text-center py-2.5 px-2 rounded-2xl">
+                    <p class="text-[11px] text-white/75">Total Kelas</p>
+                    <p
+                      id="stat-total-courses"
+                      class="text-lg sm:text-xl font-bold mt-0.5"
+                    >
+                      0 Kelas
+                    </p>
+                    <p class="text-[10px] text-white/60">Google Classroom</p>
+                  </div>
+                  <div
+                    class="text-center py-2.5 px-2 rounded-2xl glass-card-inner shadow-sm"
+                  >
+                    <p class="text-[11px] text-white/85">Tugas Terkumpul</p>
+                    <p
+                      id="stat-turned-in"
+                      class="text-lg sm:text-xl font-bold mt-0.5"
+                    >
+                      0 Submisi
+                    </p>
+                    <p
+                      id="stat-completion-rate"
+                      class="text-[10px] text-emerald-200 font-medium"
+                    >
+                      0% Tuntas
+                    </p>
+                  </div>
+                  <div class="text-center py-2.5 px-2 rounded-2xl">
+                    <p class="text-[11px] text-white/75">Total Siswa</p>
+                    <p
+                      id="stat-total-students"
+                      class="text-lg sm:text-xl font-bold mt-0.5"
+                    >
+                      0 Siswa
+                    </p>
+                    <p class="text-[10px] text-white/60">Terdaftar Aktif</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2 Stacked Highlight Action Cards (4 cols) -->
+              <div class="xl:col-span-4 flex flex-col gap-5">
+                <!-- Top Purple Highlight Card (Mirip "Daily Jogging" di referensi) -->
+                <div
+                  onclick="window.triggerGoogleClassroomSync()"
+                  class="hero-gradient rounded-3xl p-5 text-white shadow-glow cursor-pointer hover:scale-[1.01] transition-transform flex items-center gap-4"
+                >
+                  <div
+                    class="w-14 h-14 rounded-2xl glass-card-inner flex items-center justify-center shrink-0"
+                  >
+                    <i
+                      data-lucide="cloud-download"
+                      class="w-7 h-7 text-white"
+                    ></i>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <h3 class="text-base font-semibold truncate">
+                      Sync Classroom
+                    </h3>
+                    <p
+                      id="last-sync-label"
+                      class="text-xs text-white/75 truncate mt-0.5"
+                    >
+                      Klik untuk tarik data terbaru
+                    </p>
+                  </div>
+                  <i
+                    data-lucide="chevron-right"
+                    class="w-5 h-5 text-white/80"
+                  ></i>
+                </div>
+
+                <!-- Bottom Pink Highlight Card (Mirip "My Jogging" di referensi) -->
+                <div
+                  onclick="window.appNav('submissions')"
+                  class="pink-gradient rounded-3xl p-5 text-white shadow-pinkGlow cursor-pointer hover:scale-[1.01] transition-transform flex-1 flex flex-col justify-between relative overflow-hidden"
+                >
+                  <div class="flex items-center gap-4 relative z-10">
+                    <div
+                      class="w-14 h-14 rounded-2xl glass-card-inner flex items-center justify-center shrink-0"
+                    >
+                      <i
+                        data-lucide="clipboard-list"
+                        class="w-7 h-7 text-white"
+                      ></i>
+                    </div>
+                    <div>
+                      <h3 class="text-base font-semibold">Perlu Dinilai</h3>
+                      <p class="text-xs text-white/80">
+                        Antrean koreksi pengajar
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    class="flex items-end justify-between mt-6 relative z-10"
+                  >
+                    <div>
+                      <p class="text-[11px] text-white/80">Belum Dinilai</p>
+                      <p
+                        id="stat-ungraded-count"
+                        class="text-2xl font-bold leading-tight"
+                      >
+                        0 Tugas
+                      </p>
+                      <p class="text-[10px] text-white/75">Siap direview</p>
+                    </div>
+                    <div
+                      class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center"
+                    >
+                      <i
+                        data-lucide="chevron-right"
+                        class="w-5 h-5 text-white"
+                      ></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Bento Row: 3 Class Progress Cards (Mirip Bicycle Drill, Jogging Hero, Healthy Busy) -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-800">
+                  Progres Ketuntasan Kelas Aktif
+                </h3>
+                <button
+                  type="button"
+                  onclick="window.appNav('courses')"
+                  class="text-xs font-semibold text-brand hover:underline"
+                >
+                  Lihat Semua Kelas
+                </button>
+              </div>
+              <div
+                id="overview-courses-grid"
+                class="grid grid-cols-1 md:grid-cols-3 gap-5"
+              >
+                <!-- Diisi secara dinamis oleh JS -->
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 2: MANAJEMEN KELAS & SINKRONISASI GOOGLE CLASSROOM -->
+          <section id="view-courses" class="hidden space-y-5">
+            <div
+              class="bg-white rounded-3xl p-6 shadow-soft border border-slate-100 flex flex-wrap items-center justify-between gap-4"
+            >
+              <div>
+                <h2 class="text-base font-bold text-slate-900">
+                  Daftar Kelas Google Classroom
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Kelola sinkronisasi kelas, topik tugas, dan daftar peserta
+                  didik dari akun Google Anda.
+                </p>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onclick="window.openManualCourseModal()"
+                  class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold transition flex items-center gap-2"
+                >
+                  <i data-lucide="plus" class="w-4 h-4"></i> Tambah Manual
+                </button>
+                <button
+                  type="button"
+                  onclick="window.triggerGoogleClassroomSync()"
+                  class="px-4 py-2.5 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow hover:opacity-95 transition flex items-center gap-2"
+                >
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i> Tarik Data
+                  Google Classroom
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="courses-list-grid"
+              class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
+            >
+              <!-- Diisi dinamis -->
+            </div>
+          </section>
+
+          <!-- VIEW 3: MONITORING TUGAS & PENGUMPULAN (SUBMISSIONS) -->
+          <section id="view-submissions" class="hidden space-y-5">
+            <div
+              class="bg-white rounded-3xl p-6 shadow-soft border border-slate-100"
+            >
+              <div
+                class="flex flex-wrap items-center justify-between gap-4 mb-5"
+              >
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">
+                    Monitoring Pengumpulan & Penilaian Tugas
+                  </h2>
+                  <p class="text-xs text-slate-400 mt-0.5">
+                    Pantau status submisi real-time dan berikan nilai langsung
+                    tersimpan ke database.
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <select
+                    id="filter-sub-course"
+                    onchange="window.renderSubmissions()"
+                    class="px-3.5 py-2 rounded-2xl bg-slate-100 text-xs font-semibold text-slate-700 outline-none"
+                  >
+                    <option value="ALL">Semua Kelas</option>
+                  </select>
+                  <select
+                    id="filter-sub-status"
+                    onchange="window.renderSubmissions()"
+                    class="px-3.5 py-2 rounded-2xl bg-slate-100 text-xs font-semibold text-slate-700 outline-none"
+                  >
+                    <option value="ALL">Semua Status</option>
+                    <option value="TURNED_IN">
+                      Sudah Mengumpulkan (Turned In)
+                    </option>
+                    <option value="RETURNED">Sudah Dinilai (Returned)</option>
+                    <option value="LATE">Terlambat (Late)</option>
+                    <option value="CREATED">Belum Mengumpulkan</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Tabel Monitoring Responsif -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase tracking-wider"
+                    >
+                      <th class="py-3 px-4">Siswa</th>
+                      <th class="py-3 px-4">Kelas & Tugas</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Waktu Kumpul</th>
+                      <th class="py-3 px-4">Nilai</th>
+                      <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="submissions-table-body"
+                    class="divide-y divide-slate-100 text-xs"
+                  >
+                    <!-- Diisi dinamis -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 4: DATA SISWA & MANAJEMEN AKSES ASISTEN -->
+          <section id="view-students" class="hidden space-y-5">
+            <!-- Tabs Sub-Halaman -->
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <div
+                class="inline-flex p-1.5 bg-white rounded-full shadow-sm border border-slate-100"
+              >
+                <button
+                  type="button"
+                  id="subtab-btn-siswa"
+                  onclick="window.switchStudentTab('siswa')"
+                  class="px-4 py-2 rounded-full text-xs font-semibold bg-brand text-white transition"
+                >
+                  Direktori Siswa Classroom
+                </button>
+                <button
+                  type="button"
+                  id="subtab-btn-asisten"
+                  onclick="window.switchStudentTab('asisten')"
+                  class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+                >
+                  Akun Akses Asisten (Hybrid DB)
+                </button>
+              </div>
+              <button
+                type="button"
+                id="btn-add-asisten"
+                onclick="window.openAddAssistantModal()"
+                class="hidden px-4 py-2.5 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow flex items-center gap-2"
+              >
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Akun
+                Asisten
+              </button>
+            </div>
+
+            <!-- Panel Daftar Siswa -->
+            <div
+              id="panel-data-siswa"
+              class="bg-white rounded-3xl p-6 shadow-soft border border-slate-100"
+            >
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase"
+                    >
+                      <th class="py-3 px-4">Nama Siswa</th>
+                      <th class="py-3 px-4">Email Google</th>
+                      <th class="py-3 px-4">Kelas</th>
+                      <th class="py-3 px-4">Tugas Selesai</th>
+                      <th class="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="students-table-body"
+                    class="divide-y divide-slate-100 text-xs"
+                  >
+                    <!-- Diisi dinamis -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Panel Daftar Asisten (users_akses) -->
+            <div
+              id="panel-data-asisten"
+              class="hidden bg-white rounded-3xl p-6 shadow-soft border border-slate-100"
+            >
+              <div class="mb-4">
+                <h3 class="text-sm font-bold text-slate-900">
+                  Manajemen Login Asisten / Co-Trainer
+                </h3>
+                <p class="text-xs text-slate-400">
+                  Akun di bawah ini dapat login menggunakan tab "Asisten /
+                  Monitor" tanpa memerlukan akun Supabase Auth.
+                </p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase"
+                    >
+                      <th class="py-3 px-4">Nama Lengkap</th>
+                      <th class="py-3 px-4">Username</th>
+                      <th class="py-3 px-4">Peran</th>
+                      <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="assistants-table-body"
+                    class="divide-y divide-slate-100 text-xs"
+                  >
+                    <!-- Diisi dinamis -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 5: PENGATURAN & KONFIGURASI GOOGLE CLASSROOM API -->
+          <section id="view-settings" class="hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- Kartu Konfigurasi Google Classroom API -->
+              <div
+                class="bg-white rounded-3xl p-6 shadow-soft border border-slate-100 space-y-4"
+              >
+                <div class="flex items-center gap-3">
+                  <div
+                    class="w-11 h-11 rounded-2xl bg-brand-light text-brand flex items-center justify-center"
+                  >
+                    <i data-lucide="key" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">
+                      Integrasi Google Classroom API
+                    </h2>
+                    <p class="text-xs text-slate-400">
+                      Hubungkan OAuth 2.0 Client ID dari Google Cloud Console
+                    </p>
+                  </div>
+                </div>
+
+                <div class="space-y-3 pt-2">
+                  <div>
+                    <label
+                      class="block text-xs font-semibold text-slate-600 mb-1"
+                      >Google OAuth 2.0 Client ID</label
+                    >
+                    <input
+                      type="text"
+                      id="input-google-client-id"
+                      placeholder="1234567890-xxxxx.apps.googleusercontent.com"
+                      class="w-full px-4 py-2.5 bg-slate-100 rounded-2xl text-xs text-slate-800 outline-none focus:bg-white focus:border-brand border border-transparent transition"
+                    />
+                    <p class="text-[11px] text-slate-400 mt-1">
+                      Pastikan domain Blogger Anda sudah ditambahkan pada
+                      <em>Authorized JavaScript origins</em> di Google Cloud
+                      Console.
+                    </p>
+                  </div>
+
+                  <div
+                    class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5"
+                  >
+                    <p class="text-xs font-semibold text-slate-700">
+                      Scopes API yang Diminta:
+                    </p>
+                    <ul
+                      class="text-[11px] text-slate-500 list-disc pl-4 space-y-0.5"
+                    >
+                      <li>
+                        <code>classroom.courses.readonly</code> (Membaca daftar
+                        kelas)
+                      </li>
+                      <li>
+                        <code>classroom.rosters.readonly</code> (Membaca profil
+                        & daftar siswa)
+                      </li>
+                      <li>
+                        <code>classroom.coursework.students</code> (Membaca
+                        tugas, submisi & update nilai)
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onclick="window.saveGoogleClientId()"
+                      class="px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition"
+                    >
+                      Simpan Client ID
+                    </button>
+                    <button
+                      type="button"
+                      onclick="window.authorizeGoogleClassroom()"
+                      class="px-4 py-2.5 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow hover:opacity-95 transition flex items-center gap-2"
+                    >
+                      <i data-lucide="link" class="w-3.5 h-3.5"></i> Hubungkan
+                      Akun Google
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kartu Informasi Status Database & Realtime -->
+              <div
+                class="bg-white rounded-3xl p-6 shadow-soft border border-slate-100 space-y-4"
+              >
+                <div class="flex items-center gap-3">
+                  <div
+                    class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"
+                  >
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">
+                      Status Koneksi & Real-Time
+                    </h2>
+                    <p class="text-xs text-slate-400">
+                      Sinkronisasi langsung dengan Supabase PostgreSQL
+                    </p>
+                  </div>
+                </div>
+
+                <div class="space-y-3 pt-2 text-xs">
+                  <div
+                    class="flex items-center justify-between p-3 rounded-2xl bg-slate-50"
+                  >
+                    <span class="text-slate-500">Mode Operasi</span>
+                    <span id="settings-mode-badge" class="font-bold text-brand"
+                      >Preview Lokal</span
+                    >
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-3 rounded-2xl bg-slate-50"
+                  >
+                    <span class="text-slate-500">Token Google Classroom</span>
+                    <span
+                      id="settings-token-status"
+                      class="font-semibold text-slate-600"
+                      >Belum Terhubung</span
+                    >
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-3 rounded-2xl bg-slate-50"
+                  >
+                    <span class="text-slate-500"
+                      >Supabase Realtime Listener</span
+                    >
+                    <span
+                      class="inline-flex items-center gap-1.5 font-semibold text-emerald-600"
+                    >
+                      <span
+                        class="w-2 h-2 rounded-full bg-emerald-500 live-dot"
+                      ></span>
+                      Aktif
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- 3. RIGHT LIVE ACTIVITY PANEL (SESUAI PANEL "FRIENDS" PADA REFERENSI GAMBAR) -->
+        <aside
+          class="hidden xl:flex w-[310px] shrink-0 bg-white rounded-3xl p-5 shadow-soft border border-slate-100 flex-col justify-between overflow-hidden"
+        >
+          <div class="flex flex-col h-full overflow-hidden">
+            <!-- Header Panel -->
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-brand"></i>
+                <h2 class="text-sm font-bold text-slate-900">
+                  Live Pengumpulan
+                </h2>
+              </div>
+              <button
+                type="button"
+                onclick="window.appNav('submissions')"
+                class="text-[11px] font-semibold text-brand hover:underline"
+              >
+                View All
+              </button>
+            </div>
+
+            <!-- Pill Tab Switcher (Mirip "Activities" / "Online" di Referensi) -->
+            <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-full mb-4">
+              <button
+                type="button"
+                id="right-tab-activities"
+                onclick="window.switchRightPanelTab('activities')"
+                class="py-1.5 px-3 rounded-full text-xs font-semibold bg-brand text-white shadow-sm transition"
+              >
+                Aktivitas
+              </button>
+              <button
+                type="button"
+                id="right-tab-pending"
+                onclick="window.switchRightPanelTab('pending')"
+                class="py-1.5 px-3 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+              >
+                Belum Kumpul
+              </button>
+            </div>
+
+            <!-- Scrollable List Feed -->
+            <div
+              id="right-panel-feed"
+              class="flex-1 overflow-y-auto space-y-3.5 pr-1"
+            >
+              <!-- Diisi dinamis -->
+            </div>
+
+            <!-- Bottom Live Classroom Monitor Card (Mirip "Live map" di kanan bawah referensi) -->
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <div class="flex items-center justify-between mb-2.5">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="w-2 h-2 rounded-full bg-emerald-500 live-dot"
+                  ></span>
+                  <span class="text-xs font-bold text-slate-800"
+                    >Radar Kelas Live</span
+                  >
+                </div>
+                <button
+                  type="button"
+                  onclick="window.triggerGoogleClassroomSync()"
+                  class="text-[11px] font-semibold text-brand hover:underline"
+                >
+                  Refresh
+                </button>
+              </div>
+              <div
+                class="rounded-2xl bg-gradient-to-br from-slate-100 to-indigo-50/70 p-3.5 relative overflow-hidden border border-slate-200/60"
+              >
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-[11px] font-semibold text-slate-700">
+                      Auto-Sync Interval
+                    </p>
+                    <p class="text-[10px] text-slate-400">
+                      Memantau submisi siswa
+                    </p>
+                  </div>
+                  <span
+                    id="live-radar-badge"
+                    class="px-2.5 py-1 rounded-full bg-white text-brand text-[10px] font-bold shadow-sm"
+                  >
+                    STANDBY
+                  </span>
+                </div>
+                <div
+                  class="mt-3 flex items-center -space-x-2"
+                  id="live-radar-avatars"
+                >
+                  <!-- Mini avatars siswa aktif -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR (HP / TABLET KECIL) -->
+        <nav
+          class="mobile-bottom-nav fixed bottom-3 left-3 right-3 z-50 hero-gradient rounded-full px-4 py-2.5 shadow-glow items-center justify-around text-white"
+        >
+          <button
+            type="button"
+            data-menu="overview"
+            onclick="window.appNav('overview')"
+            class="mob-nav-btn p-2.5 rounded-full bg-white text-brand shadow-sm transition"
+          >
+            <i data-lucide="home" class="w-5 h-5"></i>
+          </button>
+          <button
+            type="button"
+            data-menu="courses"
+            onclick="window.appNav('courses')"
+            class="mob-nav-btn p-2.5 rounded-full text-white/80 hover:bg-white/15 transition"
+          >
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+          </button>
+          <button
+            type="button"
+            data-menu="submissions"
+            onclick="window.appNav('submissions')"
+            class="mob-nav-btn p-2.5 rounded-full text-white/80 hover:bg-white/15 transition"
+          >
+            <i data-lucide="file-check-2" class="w-5 h-5"></i>
+          </button>
+          <button
+            type="button"
+            data-menu="students"
+            onclick="window.appNav('students')"
+            class="mob-nav-btn p-2.5 rounded-full text-white/80 hover:bg-white/15 transition"
+          >
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </button>
+          <button
+            type="button"
+            data-menu="settings"
+            onclick="window.appNav('settings')"
+            class="mob-nav-btn p-2.5 rounded-full text-white/80 hover:bg-white/15 transition"
+          >
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </button>
+          <button
+            type="button"
+            onclick="window.handleLogout()"
+            class="p-2.5 rounded-full text-rose-200 hover:bg-white/15 transition"
+          >
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT MODULE: SUPABASE + GOOGLE CLASSROOM API + PWA + UI LOGIC   -->
+    <!-- ===================================================================== -->
+    <script type="module">
+      import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+      // =========================================================================
+      // 1. SAKLAR DEPLOYMENT & KONFIGURASI UTAMA
+      // =========================================================================
+      const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
+      const SUPABASE_URL = "https://hkoehvrfkjcoejnftnyc.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "sb_publishable_uuwIOa3Hqsqicrm412oHfQ_6yhSd571";
+      const DEFAULT_GOOGLE_CLIENT_ID =
+        "GOOGLE_CLIENT_ID_ANDA.apps.googleusercontent.com";
+
+      // Inisialisasi Supabase Client hanya jika IS_PREVIEW === false
+      let supabase = null;
+      if (!IS_PREVIEW) {
+        supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+
+      // =========================================================================
+      // 2. IMPLEMENTASI PWA SERVICE WORKER DINAMIS (BLOB)
+      // =========================================================================
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+        const CACHE_NAME = 'classsync-pro-v1';
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', (e) => {
+          e.respondWith(fetch(e.request).catch(() => new Response('Offline mode')));
+        });
+      `;
+        const blob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+
+      // =========================================================================
+      // 3. STATE APLIKASI & DATA DUMMY MINIMALIS (HANYA UNTUK IS_PREVIEW = true)
+      // =========================================================================
+      const state = {
+        currentUser: null, // { id, name, role: 'admin' | 'asisten', emailOrUsername }
+        activeMenu: "overview",
+        rightPanelTab: "activities",
+        searchQuery: "",
+        googleClientId:
+          localStorage.getItem("classsync_google_client_id") ||
+          DEFAULT_GOOGLE_CLIENT_ID,
+        googleAccessToken:
+          sessionStorage.getItem("classsync_google_token") || null,
+        tokenClient: null,
+        courses: [],
+        students: [],
+        assignments: [],
+        submissions: [],
+        assistants: [],
+      };
+
+      // Data dummy minimalis (maksimal 2 baris per tabel) - Hanya dipakai saat IS_PREVIEW === true
+      function loadPreviewDummyData() {
+        if (!IS_PREVIEW) return;
+        state.courses = [
+          {
+            id: "gc-course-101",
+            nama_kelas: "Pemrograman Web Lanjut",
+            bagian: "Kelas TI-A",
+            kode_kelas: "pwl2026a",
+            jumlah_siswa: 2,
+            status_kelas: "ACTIVE",
+            last_synced_at: new Date().toISOString(),
+          },
+          {
+            id: "gc-course-102",
+            nama_kelas: "Basis Data & Cloud",
+            bagian: "Kelas TI-B",
+            kode_kelas: "bdc2026b",
+            jumlah_siswa: 2,
+            status_kelas: "ACTIVE",
+            last_synced_at: new Date().toISOString(),
+          },
+        ];
+
+        state.students = [
+          {
+            id: "std-001",
+            course_id: "gc-course-101",
+            google_user_id: "10928371",
+            nama_siswa: "Raka Pratama",
+            email_siswa: "raka.pratama@student.ac.id",
+            avatar_url: "",
+            total_tugas_selesai: 2,
+          },
+          {
+            id: "std-002",
+            course_id: "gc-course-102",
+            google_user_id: "10928372",
+            nama_siswa: "Nadia Kusuma",
+            email_siswa: "nadia.kusuma@student.ac.id",
+            avatar_url: "",
+            total_tugas_selesai: 1,
+          },
+        ];
+
+        state.assignments = [
+          {
+            id: "asg-001",
+            course_id: "gc-course-101",
+            judul_tugas: "Integrasi REST API & Supabase",
+            deskripsi: "Bangun aplikasi CRUD terhubung ke PostgreSQL.",
+            tenggat_waktu: new Date(Date.now() + 86400000 * 2).toISOString(),
+            poin_maksimal: 100,
+          },
+          {
+            id: "asg-002",
+            course_id: "gc-course-102",
+            judul_tugas: "Desain ERD & Row Level Security",
+            deskripsi: "Implementasi kebijakan RLS pada tabel.",
+            tenggat_waktu: new Date(Date.now() + 86400000 * 5).toISOString(),
+            poin_maksimal: 100,
+          },
+        ];
+
+        state.submissions = [
+          {
+            id: "sub-001",
+            assignment_id: "asg-001",
+            course_id: "gc-course-101",
+            student_id: "std-001",
+            status_pengumpulan: "TURNED_IN",
+            nilai: null,
+            waktu_kumpul: new Date(Date.now() - 600000).toISOString(),
+          },
+          {
+            id: "sub-002",
+            assignment_id: "asg-002",
+            course_id: "gc-course-102",
+            student_id: "std-002",
+            status_pengumpulan: "RETURNED",
+            nilai: 92,
+            waktu_kumpul: new Date(Date.now() - 3600000).toISOString(),
+          },
+        ];
+
+        state.assistants = [
+          {
+            id: "ast-001",
+            username: "asisten_web",
+            password: "123",
+            nama_lengkap: "Dimas Saputra (Co-Trainer)",
+            role: "asisten",
+          },
+        ];
+      }
+
+      // =========================================================================
+      // 4. UTILITAS UI (TOAST NOTIFICATIONS & MODAL)
+      // =========================================================================
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        const colors = {
+          success: "bg-emerald-600 text-white",
+          error: "bg-rose-600 text-white",
+          info: "bg-slate-900 text-white",
+          warning: "bg-amber-500 text-white",
+        };
+        const el = document.createElement("div");
+        el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all`;
+        el.innerHTML = `<span>${message}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 300);
+        }, 3500);
+      }
+
+      window.closeModal = function () {
+        const modal = document.getElementById("modal-container");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      };
+
+      function openModal(htmlContent) {
+        const modal = document.getElementById("modal-container");
+        const box = document.getElementById("modal-box");
+        box.innerHTML = htmlContent;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        lucide.createIcons();
+      }
+
+      function formatRelativeTime(isoString) {
+        if (!isoString) return "Baru saja";
+        const diffSec = Math.floor(
+          (Date.now() - new Date(isoString).getTime()) / 1000,
+        );
+        if (diffSec < 60) return `${Math.max(1, diffSec)} dtk lalu`;
+        if (diffSec < 3600) return `${Math.floor(diffSec / 60)} mnt lalu`;
+        if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} jam lalu`;
+        return `${Math.floor(diffSec / 86400)} hari lalu`;
+      }
+
+      // =========================================================================
+      // 5. SISTEM AUTENTIKASI HYBRID (ADMIN SUPABASE AUTH & ASISTEN DB)
+      // =========================================================================
+      function setupAuthUI() {
+        const previewBanner = document.getElementById("preview-login-banner");
+        if (IS_PREVIEW) {
+          previewBanner.classList.remove("hidden");
+        } else {
+          // Pastikan elemen preview 100% tersembunyi saat produksi
+          previewBanner.remove();
+          document.getElementById("preview-top-bar")?.remove();
+        }
+
+        // Switch Tab Admin vs Asisten
+        const tabAdmin = document.getElementById("tab-role-admin");
+        const tabUser = document.getElementById("tab-role-user");
+        const formAdmin = document.getElementById("form-login-admin");
+        const formUser = document.getElementById("form-login-user");
+
+        tabAdmin.addEventListener("click", () => {
+          tabAdmin.className =
+            "py-2 px-4 rounded-full text-xs font-semibold transition-all bg-brand text-white shadow-sm";
+          tabUser.className =
+            "py-2 px-4 rounded-full text-xs font-semibold transition-all text-slate-500 hover:text-slate-800";
+          formAdmin.classList.remove("hidden");
+          formUser.classList.add("hidden");
+        });
+
+        tabUser.addEventListener("click", () => {
+          tabUser.className =
+            "py-2 px-4 rounded-full text-xs font-semibold transition-all bg-brand text-white shadow-sm";
+          tabAdmin.className =
+            "py-2 px-4 rounded-full text-xs font-semibold transition-all text-slate-500 hover:text-slate-800";
+          formUser.classList.remove("hidden");
+          formAdmin.classList.add("hidden");
+        });
+
+        // Quick Login Buttons (Hanya Aktif saat IS_PREVIEW === true)
+        if (IS_PREVIEW) {
+          document
+            .getElementById("btn-quick-admin")
+            ?.addEventListener("click", () => {
+              loadPreviewDummyData();
+              enterDashboard({
+                id: "preview-admin-1",
+                name: "Dr. Hendra Wijaya",
+                role: "admin",
+                emailOrUsername: "pengajar@classroom.id",
+              });
+            });
+
+          document
+            .getElementById("btn-quick-user")
+            ?.addEventListener("click", () => {
+              loadPreviewDummyData();
+              enterDashboard({
+                id: "ast-001",
+                name: "Dimas Saputra",
+                role: "asisten",
+                emailOrUsername: "asisten_web",
+              });
+            });
+        }
+
+        // Submit Login Admin (Supabase Auth)
+        formAdmin.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("admin-email").value.trim();
+          const password = document.getElementById("admin-password").value;
+
+          if (IS_PREVIEW) {
+            loadPreviewDummyData();
+            enterDashboard({
+              id: "preview-admin",
+              name: email.split("@")[0],
+              role: "admin",
+              emailOrUsername: email,
+            });
+            return;
+          }
+
+          try {
+            const btn = document.getElementById("btn-submit-admin");
+            btn.disabled = true;
+            btn.innerHTML = "<span>Memverifikasi...</span>";
+
+            const { data, error } = await supabase.auth.signInWithPassword({
+              email,
+              password,
+            });
+            if (error) throw error;
+
+            enterDashboard({
+              id: data.user.id,
+              name: data.user.email.split("@")[0],
+              role: "admin",
+              emailOrUsername: data.user.email,
+            });
+          } catch (err) {
+            showToast(`Login Admin gagal: ${err.message}`, "error");
+          } finally {
+            const btn = document.getElementById("btn-submit-admin");
+            btn.disabled = false;
+            btn.innerHTML = "<span>Masuk ke Dashboard</span>";
+          }
+        });
+
+        // Submit Login Asisten/User (Tabel users_akses di Supabase)
+        formUser.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const username = document
+            .getElementById("user-username")
+            .value.trim();
+          const password = document.getElementById("user-password").value;
+
+          if (IS_PREVIEW) {
+            loadPreviewDummyData();
+            enterDashboard({
+              id: "preview-user",
+              name: username,
+              role: "asisten",
+              emailOrUsername: username,
+            });
+            return;
+          }
+
+          try {
+            const btn = document.getElementById("btn-submit-user");
+            btn.disabled = true;
+            btn.innerHTML = "<span>Memeriksa Akun...</span>";
+
+            const { data, error } = await supabase
+              .from("users_akses")
+              .select("*")
+              .eq("username", username)
+              .eq("password", password)
+              .maybeSingle();
+
+            if (error) throw error;
+            if (!data) {
+              throw new Error(
+                "Username atau password asisten tidak ditemukan.",
+              );
+            }
+
+            localStorage.setItem(
+              "classsync_asisten_session",
+              JSON.stringify(data),
+            );
+            enterDashboard({
+              id: data.id,
+              name: data.nama_lengkap,
+              role: data.role || "asisten",
+              emailOrUsername: data.username,
+            });
+          } catch (err) {
+            showToast(`Login Asisten gagal: ${err.message}`, "error");
+          } finally {
+            const btn = document.getElementById("btn-submit-user");
+            btn.disabled = false;
+            btn.innerHTML = "<span>Masuk Sebagai Asisten</span>";
+          }
+        });
+      }
+
+      async function checkExistingSession() {
+        if (IS_PREVIEW) return;
+
+        // 1. Cek Session Admin Supabase Auth
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.user) {
+          enterDashboard({
+            id: session.user.id,
+            name: session.user.email.split("@")[0],
+            role: "admin",
+            emailOrUsername: session.user.email,
+          });
+          return;
+        }
+
+        // 2. Cek Session Asisten dari LocalStorage (divalidasi ulang ke DB)
+        const savedAsisten = localStorage.getItem("classsync_asisten_session");
+        if (savedAsisten) {
+          try {
+            const parsed = JSON.parse(savedAsisten);
+            const { data } = await supabase
+              .from("users_akses")
+              .select("*")
+              .eq("id", parsed.id)
+              .maybeSingle();
+            if (data) {
+              enterDashboard({
+                id: data.id,
+                name: data.nama_lengkap,
+                role: data.role || "asisten",
+                emailOrUsername: data.username,
+              });
+            }
+          } catch (_) {
+            localStorage.removeItem("classsync_asisten_session");
+          }
+        }
+      }
+
+      async function enterDashboard(userObj) {
+        state.currentUser = userObj;
+        document.getElementById("auth-screen").classList.add("hidden");
+        document.getElementById("app-shell").classList.remove("hidden");
+
+        if (IS_PREVIEW) {
+          document
+            .getElementById("preview-top-bar")
+            ?.classList.remove("hidden");
+        }
+
+        // Update Profil di Header
+        document.getElementById("user-display-name").textContent = userObj.name;
+        document.getElementById("user-display-role").textContent =
+          userObj.role === "admin" ? "Pengajar (Admin)" : "Asisten Monitor";
+        document.getElementById("user-avatar-initials").textContent =
+          userObj.name.substring(0, 2).toUpperCase();
+
+        // Update Info Pengaturan
+        document.getElementById("input-google-client-id").value =
+          state.googleClientId !== DEFAULT_GOOGLE_CLIENT_ID
+            ? state.googleClientId
+            : "";
+        document.getElementById("settings-mode-badge").textContent = IS_PREVIEW
+          ? "Mode Preview Lokal"
+          : "Produksi (Supabase Live)";
+        updateGoogleStatusBadge();
+
+        if (!IS_PREVIEW) {
+          await fetchAllDataFromSupabase();
+          subscribeSupabaseRealtime();
+        }
+
+        populateCourseFilters();
+        renderAllViews();
+        lucide.createIcons();
+      }
+
+      window.handleLogout = async function () {
+        if (!IS_PREVIEW) {
+          await supabase.auth.signOut();
+          localStorage.removeItem("classsync_asisten_session");
+        }
+        state.currentUser = null;
+        document.getElementById("app-shell").classList.add("hidden");
+        document.getElementById("auth-screen").classList.remove("hidden");
+        showToast("Berhasil keluar dari sesi.", "info");
+      };
+
+      // =========================================================================
+      // 6. KONEKSI DATABASE SUPABASE (FETCH CRUD & REALTIME SUBSCRIPTION)
+      // =========================================================================
+      async function fetchAllDataFromSupabase() {
+        if (IS_PREVIEW) return;
+        try {
+          const [
+            resCourses,
+            resStudents,
+            resAssignments,
+            resSubmissions,
+            resAssistants,
+          ] = await Promise.all([
+            supabase
+              .from("classroom_courses")
+              .select("*")
+              .order("nama_kelas", { ascending: true }),
+            supabase
+              .from("classroom_students")
+              .select("*")
+              .order("nama_siswa", { ascending: true }),
+            supabase
+              .from("classroom_assignments")
+              .select("*")
+              .order("created_at", { ascending: false }),
+            supabase
+              .from("classroom_submissions")
+              .select("*")
+              .order("updated_at", { ascending: false }),
+            supabase
+              .from("users_akses")
+              .select("*")
+              .order("created_at", { ascending: false }),
+          ]);
+
+          if (resCourses.error) throw resCourses.error;
+          if (resStudents.error) throw resStudents.error;
+          if (resAssignments.error) throw resAssignments.error;
+          if (resSubmissions.error) throw resSubmissions.error;
+
+          state.courses = resCourses.data || [];
+          state.students = resStudents.data || [];
+          state.assignments = resAssignments.data || [];
+          state.submissions = resSubmissions.data || [];
+          state.assistants = resAssistants.data || [];
+        } catch (err) {
+          showToast(`Gagal memuat data Supabase: ${err.message}`, "error");
+        }
+      }
+
+      function subscribeSupabaseRealtime() {
+        if (IS_PREVIEW || !supabase) return;
+
+        supabase
+          .channel("classsync-realtime-changes")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "classroom_submissions" },
+            async () => {
+              await fetchAllDataFromSupabase();
+              renderAllViews();
+              showToast(
+                "Pembaruan pengumpulan tugas diterima secara real-time!",
+                "success",
+              );
+            },
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "classroom_courses" },
+            async () => {
+              await fetchAllDataFromSupabase();
+              populateCourseFilters();
+              renderAllViews();
+            },
+          )
+          .subscribe((status) => {
+            const badge = document.getElementById("live-radar-badge");
+            if (badge)
+              badge.textContent =
+                status === "SUBSCRIBED" ? "LIVE REALTIME" : status;
+          });
+      }
+
+      // =========================================================================
+      // 7. INTEGRASI GOOGLE CLASSROOM REST API + GOOGLE IDENTITY SERVICES (GIS)
+      // =========================================================================
+      const GOOGLE_SCOPES = [
+        "https://www.googleapis.com/auth/classroom.courses.readonly",
+        "https://www.googleapis.com/auth/classroom.rosters.readonly",
+        "https://www.googleapis.com/auth/classroom.coursework.students",
+      ].join(" ");
+
+      window.saveGoogleClientId = function () {
+        const val = document
+          .getElementById("input-google-client-id")
+          .value.trim();
+        if (!val) {
+          showToast(
+            "Masukkan Google OAuth 2.0 Client ID terlebih dahulu.",
+            "warning",
+          );
+          return;
+        }
+        state.googleClientId = val;
+        localStorage.setItem("classsync_google_client_id", val);
+        showToast("Google Client ID berhasil disimpan!", "success");
+      };
+
+      function updateGoogleStatusBadge() {
+        const dot = document.getElementById("gapi-status-dot");
+        const label = document.getElementById("gapi-status-label");
+        const settingsToken = document.getElementById("settings-token-status");
+
+        if (state.googleAccessToken) {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500 live-dot";
+          label.textContent = "Classroom Terhubung";
+          if (settingsToken)
+            settingsToken.textContent = "Terhubung (OAuth Token Aktif)";
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-amber-400";
+          label.textContent = "Sync Classroom";
+          if (settingsToken) settingsToken.textContent = "Belum Terhubung";
+        }
+      }
+
+      window.authorizeGoogleClassroom = function () {
+        if (IS_PREVIEW) {
+          showToast(
+            "Mode Preview: Simulasi otorisasi Google Classroom berhasil!",
+            "success",
+          );
+          state.googleAccessToken = "preview-mock-token";
+          updateGoogleStatusBadge();
+          return;
+        }
+
+        if (
+          !state.googleClientId ||
+          state.googleClientId.includes("GOOGLE_CLIENT_ID_ANDA")
+        ) {
+          showToast(
+            "Harap isi Google OAuth 2.0 Client ID di menu Pengaturan terlebih dahulu.",
+            "warning",
+          );
+          window.appNav("settings");
+          return;
+        }
+
+        if (!window.google || !window.google.accounts) {
+          showToast(
+            "Library Google Identity Services sedang dimuat, coba sesaat lagi.",
+            "warning",
+          );
+          return;
+        }
+
+        state.tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: state.googleClientId,
+          scope: GOOGLE_SCOPES,
+          callback: async (tokenResponse) => {
+            if (tokenResponse.error) {
+              showToast(
+                `Otorisasi Google gagal: ${tokenResponse.error}`,
+                "error",
+              );
+              return;
+            }
+            state.googleAccessToken = tokenResponse.access_token;
+            sessionStorage.setItem(
+              "classsync_google_token",
+              tokenResponse.access_token,
+            );
+            updateGoogleStatusBadge();
+            showToast(
+              "Berhasil terhubung ke Google Classroom! Memulai sinkronisasi...",
+              "success",
+            );
+            await syncFromGoogleClassroomAPI();
+          },
+        });
+
+        state.tokenClient.requestAccessToken({ prompt: "consent" });
+      };
+
+      window.triggerGoogleClassroomSync = async function () {
+        if (IS_PREVIEW) {
+          showToast(
+            "Sinkronisasi Preview selesai! Data lokal diperbarui.",
+            "success",
+          );
+          document.getElementById("last-sync-label").textContent =
+            "Tersinkron baru saja";
+          renderAllViews();
+          return;
+        }
+
+        if (!state.googleAccessToken) {
+          window.authorizeGoogleClassroom();
+          return;
+        }
+
+        await syncFromGoogleClassroomAPI();
+      };
+
+      async function fetchGoogleClassroomEndpoint(endpoint) {
+        const res = await fetch(
+          `https://classroom.googleapis.com/v1/${endpoint}`,
+          {
+            headers: {
+              Authorization: `Bearer ${state.googleAccessToken}`,
+              Accept: "application/json",
+            },
+          },
+        );
+        if (res.status === 401) {
+          state.googleAccessToken = null;
+          sessionStorage.removeItem("classsync_google_token");
+          updateGoogleStatusBadge();
+          throw new Error(
+            "Sesi token Google berakhir. Silakan klik Sync Classroom untuk login ulang.",
+          );
+        }
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.error?.message || `HTTP Error ${res.status}`);
+        }
+        return res.json();
+      }
+
+      async function syncFromGoogleClassroomAPI() {
+        const radarBadge = document.getElementById("live-radar-badge");
+        if (radarBadge) radarBadge.textContent = "SYNCING...";
+        showToast(
+          "Menarik data kelas, siswa & tugas dari Google Classroom...",
+          "info",
+        );
+
+        try {
+          // 1. Ambil Daftar Kelas Aktif (Teacher)
+          const coursesData = await fetchGoogleClassroomEndpoint(
+            "courses?courseStates=ACTIVE&teacherId=me",
+          );
+          const gCourses = coursesData.courses || [];
+
+          for (const gc of gCourses) {
+            // Ambil Daftar Siswa pada kelas ini
+            const studentsData = await fetchGoogleClassroomEndpoint(
+              `courses/${gc.id}/students`,
+            ).catch(() => ({ students: [] }));
+            const gStudents = studentsData.students || [];
+
+            // Upsert Kelas ke Supabase
+            await supabase.from("classroom_courses").upsert({
+              id: gc.id,
+              nama_kelas: gc.name,
+              bagian: gc.section || "Umum",
+              kode_kelas: gc.enrollmentCode || "-",
+              jumlah_siswa: gStudents.length,
+              status_kelas: gc.courseState || "ACTIVE",
+              last_synced_at: new Date().toISOString(),
+            });
+
+            // Upsert Siswa ke Supabase & petakan google_user_id -> student_id UUID
+            const studentMap = {};
+            for (const gs of gStudents) {
+              const profile = gs.profile || {};
+              const { data: upsertedStd } = await supabase
+                .from("classroom_students")
+                .upsert(
+                  {
+                    course_id: gc.id,
+                    google_user_id: gs.userId,
+                    nama_siswa: profile.name?.fullName || "Siswa Classroom",
+                    email_siswa:
+                      profile.emailAddress ||
+                      `${gs.userId}@classroom.google.com`,
+                    avatar_url: profile.photoUrl || "",
+                  },
+                  { onConflict: "course_id,google_user_id" },
+                )
+                .select()
+                .single();
+
+              if (upsertedStd) {
+                studentMap[gs.userId] = upsertedStd.id;
+              }
+            }
+
+            // Ambil Daftar Tugas (CourseWork)
+            const cwData = await fetchGoogleClassroomEndpoint(
+              `courses/${gc.id}/courseWork`,
+            ).catch(() => ({ courseWork: [] }));
+            const gWorks = cwData.courseWork || [];
+
+            for (const work of gWorks) {
+              let dueIso = null;
+              if (work.dueDate) {
+                const y = work.dueDate.year;
+                const m = String(work.dueDate.month).padStart(2, "0");
+                const d = String(work.dueDate.day).padStart(2, "0");
+                const hr = String(work.dueTime?.hours || 23).padStart(2, "0");
+                const min = String(work.dueTime?.minutes || 59).padStart(
+                  2,
+                  "0",
+                );
+                dueIso = new Date(
+                  `${y}-${m}-${d}T${hr}:${min}:00Z`,
+                ).toISOString();
+              }
+
+              await supabase.from("classroom_assignments").upsert({
+                id: work.id,
+                course_id: gc.id,
+                judul_tugas: work.title,
+                deskripsi: work.description || "",
+                tenggat_waktu: dueIso,
+                poin_maksimal: work.maxPoints || 100,
+              });
+
+              // Ambil Pengumpulan Tugas Siswa (StudentSubmissions)
+              const subData = await fetchGoogleClassroomEndpoint(
+                `courses/${gc.id}/courseWork/${work.id}/studentSubmissions`,
+              ).catch(() => ({ studentSubmissions: [] }));
+              const gSubs = subData.studentSubmissions || [];
+
+              for (const sub of gSubs) {
+                const mappedStudentId = studentMap[sub.userId];
+                if (!mappedStudentId) continue;
+
+                let mappedStatus = sub.state || "CREATED";
+                if (sub.late && mappedStatus === "TURNED_IN") {
+                  mappedStatus = "LATE";
+                }
+
+                await supabase.from("classroom_submissions").upsert({
+                  id: sub.id,
+                  assignment_id: work.id,
+                  course_id: gc.id,
+                  student_id: mappedStudentId,
+                  status_pengumpulan: mappedStatus,
+                  nilai: sub.assignedGrade ?? null,
+                  waktu_kumpul: sub.updateTime || new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                });
+              }
+            }
+          }
+
+          await fetchAllDataFromSupabase();
+          populateCourseFilters();
+          renderAllViews();
+
+          document.getElementById("last-sync-label").textContent =
+            `Tersinkron: ${new Date().toLocaleTimeString("id-ID")}`;
+          if (radarBadge) radarBadge.textContent = "LIVE REALTIME";
+          showToast(
+            `Sinkronisasi selesai! ${gCourses.length} kelas diperbarui.`,
+            "success",
+          );
+        } catch (err) {
+          if (radarBadge) radarBadge.textContent = "STANDBY";
+          showToast(`Sinkronisasi Google Classroom: ${err.message}`, "error");
+        }
+      }
+
+      // =========================================================================
+      // 8. NAVIGASI MENU & PENCARIAN GLOBAL
+      // =========================================================================
+      const MENU_META = {
+        overview: { subtitle: "Primary", title: "Dashboard" },
+        courses: { subtitle: "Google Classroom", title: "Manajemen Kelas" },
+        submissions: {
+          subtitle: "Real-Time Tracking",
+          title: "Pengumpulan Tugas",
+        },
+        students: { subtitle: "Direktori & Tim", title: "Siswa & Asisten" },
+        settings: { subtitle: "Integrasi API", title: "Pengaturan Sistem" },
+      };
+
+      window.appNav = function (menuKey) {
+        state.activeMenu = menuKey;
+
+        // Update Header Title
+        const meta = MENU_META[menuKey] || MENU_META.overview;
+        document.getElementById("header-subtitle").textContent = meta.subtitle;
+        document.getElementById("header-title").textContent = meta.title;
+
+        // Toggle Section Visibility
+        ["overview", "courses", "submissions", "students", "settings"].forEach(
+          (key) => {
+            const sec = document.getElementById(`view-${key}`);
+            if (sec) sec.classList.toggle("hidden", key !== menuKey);
+          },
+        );
+
+        // Update Desktop Sidebar Active Style
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          const isTarget = btn.getAttribute("data-menu") === menuKey;
+          btn.className = isTarget
+            ? "nav-btn w-12 h-12 rounded-2xl flex items-center justify-center transition-all bg-white text-brand shadow-md"
+            : "nav-btn w-12 h-12 rounded-2xl flex items-center justify-center transition-all text-white/75 hover:bg-white/15 hover:text-white";
+        });
+
+        // Update Mobile Bottom Nav Active Style
+        document.querySelectorAll(".mob-nav-btn").forEach((btn) => {
+          const isTarget = btn.getAttribute("data-menu") === menuKey;
+          btn.className = isTarget
+            ? "mob-nav-btn p-2.5 rounded-full bg-white text-brand shadow-sm transition"
+            : "mob-nav-btn p-2.5 rounded-full text-white/80 hover:bg-white/15 transition";
+        });
+
+        renderAllViews();
+      };
+
+      window.handleGlobalSearch = function (val) {
+        state.searchQuery = val.toLowerCase().trim();
+        renderAllViews();
+      };
+
+      function populateCourseFilters() {
+        const optionsHtml =
+          `<option value="ALL">Semua Kelas</option>` +
+          state.courses
+            .map(
+              (c) =>
+                `<option value="${c.id}" class="text-slate-800">${c.nama_kelas}</option>`,
+            )
+            .join("");
+
+        const overviewFilter = document.getElementById(
+          "overview-course-filter",
+        );
+        const subFilter = document.getElementById("filter-sub-course");
+        if (overviewFilter) overviewFilter.innerHTML = optionsHtml;
+        if (subFilter) subFilter.innerHTML = optionsHtml;
+      }
+
+      // =========================================================================
+      // 9. RENDERING SETIAP VIEW & KOMPONEN UI
+      // =========================================================================
+      function renderAllViews() {
+        renderOverview();
+        renderCourses();
+        renderSubmissions();
+        renderStudentsAndAssistants();
+        renderRightLivePanel();
+        lucide.createIcons();
+      }
+
+      // A. RENDER DASHBOARD OVERVIEW
+      window.renderOverview = function () {
+        const selectedCourse =
+          document.getElementById("overview-course-filter")?.value || "ALL";
+
+        const filteredSubs =
+          selectedCourse === "ALL"
+            ? state.submissions
+            : state.submissions.filter((s) => s.course_id === selectedCourse);
+
+        const turnedInCount = filteredSubs.filter((s) =>
+          ["TURNED_IN", "RETURNED", "LATE"].includes(s.status_pengumpulan),
+        ).length;
+        const totalSubsCount = filteredSubs.length;
+        const completionRate =
+          totalSubsCount > 0
+            ? Math.round((turnedInCount / totalSubsCount) * 100)
+            : 0;
+        const ungradedCount = state.submissions.filter(
+          (s) =>
+            ["TURNED_IN", "LATE"].includes(s.status_pengumpulan) &&
+            (s.nilai === null || s.nilai === undefined),
+        ).length;
+
+        document.getElementById("stat-total-courses").textContent =
+          `${state.courses.length} Kelas`;
+        document.getElementById("stat-turned-in").textContent =
+          `${turnedInCount} Submisi`;
+        document.getElementById("stat-completion-rate").textContent =
+          `${completionRate}% Tuntas`;
+        document.getElementById("stat-total-students").textContent =
+          `${state.students.length} Siswa`;
+        document.getElementById("chart-tooltip-val").textContent =
+          `${turnedInCount} Tugas`;
+        document.getElementById("stat-ungraded-count").textContent =
+          `${ungradedCount} Tugas`;
+
+        // Render 3 Kartu Progres Kelas di Bagian Bawah (Mirip Bicycle Drill, Jogging Hero, Healthy Busy)
+        const grid = document.getElementById("overview-courses-grid");
+        if (state.courses.length === 0) {
+          grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-8 text-center border border-slate-100 shadow-soft">
+            <div class="w-12 h-12 rounded-2xl bg-brand-light text-brand mx-auto flex items-center justify-center mb-3">
+              <i data-lucide="folder-open" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-sm font-bold text-slate-800">Belum Ada Data Kelas</h4>
+            <p class="text-xs text-slate-400 mt-1">Klik tombol "Sync Classroom" di atas untuk menarik kelas dari Google Classroom Anda.</p>
+          </div>
+        `;
+          return;
+        }
+
+        const icons = ["code-2", "database", "cpu"];
+        grid.innerHTML = state.courses
+          .slice(0, 3)
+          .map((course, idx) => {
+            const courseSubs = state.submissions.filter(
+              (s) => s.course_id === course.id,
+            );
+            const done = courseSubs.filter((s) =>
+              ["TURNED_IN", "RETURNED", "LATE"].includes(s.status_pengumpulan),
+            ).length;
+            const total = courseSubs.length;
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+            return `
+          <div class="bg-white rounded-3xl p-5 shadow-soft border border-slate-100 flex flex-col justify-between relative mt-3 hover:translate-y-[-2px] transition-transform">
+            <!-- Floating Icon Badge di Atas Tengah -->
+            <div class="w-12 h-12 rounded-2xl hero-gradient text-white flex items-center justify-center shadow-glow -mt-9 mx-auto mb-3">
+              <i data-lucide="${icons[idx % icons.length]}" class="w-5 h-5"></i>
+            </div>
+
+            <div class="text-center mb-4">
+              <h4 class="text-sm font-bold text-slate-900 truncate" title="${course.nama_kelas}">${course.nama_kelas}</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">${course.bagian || "Umum"} • ${course.jumlah_siswa || 0} Siswa</p>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-semibold mb-1.5">
+                <span class="text-slate-600">Progress</span>
+                <span class="text-slate-900">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+                <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-slate-400 font-medium">${done} / ${total} tugas</span>
+                <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-600 text-[10px] font-semibold">
+                  Kode: ${course.kode_kelas || "-"}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+      };
+
+      // B. RENDER MANAJEMEN KELAS
+      function renderCourses() {
+        const grid = document.getElementById("courses-list-grid");
+        const filtered = state.courses.filter(
+          (c) =>
+            c.nama_kelas.toLowerCase().includes(state.searchQuery) ||
+            (c.bagian || "").toLowerCase().includes(state.searchQuery),
+        );
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-100">
+            <p class="text-sm font-semibold text-slate-700">Belum ada kelas ditemukan</p>
+            <p class="text-xs text-slate-400 mt-1">Gunakan tombol "Tarik Data Google Classroom" atau tambahkan kelas secara manual.</p>
+          </div>
+        `;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map((c) => {
+            const totalAssignments = state.assignments.filter(
+              (a) => a.course_id === c.id,
+            ).length;
+            return `
+          <div class="bg-white rounded-3xl p-5 shadow-soft border border-slate-100 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-brand-light text-brand flex items-center justify-center shrink-0">
+                  <i data-lucide="book-open" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">${c.nama_kelas}</h3>
+                  <p class="text-xs text-slate-400">${c.bagian || "Kelas Utama"}</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-bold">
+                ${c.status_kelas || "ACTIVE"}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 text-center">
+              <div>
+                <p class="text-[10px] text-slate-400">Siswa</p>
+                <p class="text-xs font-bold text-slate-800">${c.jumlah_siswa || 0}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400">Tugas</p>
+                <p class="text-xs font-bold text-slate-800">${totalAssignments}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400">Kode</p>
+                <p class="text-xs font-bold text-brand">${c.kode_kelas || "-"}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-slate-400">Sync: ${formatRelativeTime(c.last_synced_at)}</span>
+              <button type="button" onclick="window.inspectCourseSubmissions('${c.id}')"
+                class="text-xs font-semibold text-brand hover:underline flex items-center gap-1">
+                <span>Lihat Tugas</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      window.inspectCourseSubmissions = function (courseId) {
+        document.getElementById("filter-sub-course").value = courseId;
+        window.appNav("submissions");
+      };
+
+      // C. RENDER MONITORING TUGAS & PENGUMPULAN
+      window.renderSubmissions = function () {
+        const tbody = document.getElementById("submissions-table-body");
+        const courseFilter =
+          document.getElementById("filter-sub-course")?.value || "ALL";
+        const statusFilter =
+          document.getElementById("filter-sub-status")?.value || "ALL";
+
+        const enriched = state.submissions
+          .map((sub) => {
+            const student = state.students.find(
+              (s) => s.id === sub.student_id,
+            ) || { nama_siswa: "Siswa", email_siswa: "-" };
+            const assignment = state.assignments.find(
+              (a) => a.id === sub.assignment_id,
+            ) || { judul_tugas: "Tugas Classroom", poin_maksimal: 100 };
+            const course = state.courses.find(
+              (c) => c.id === sub.course_id,
+            ) || { nama_kelas: "Kelas" };
+            return { ...sub, student, assignment, course };
+          })
+          .filter((item) => {
+            const matchCourse =
+              courseFilter === "ALL" || item.course_id === courseFilter;
+            const matchStatus =
+              statusFilter === "ALL" ||
+              item.status_pengumpulan === statusFilter;
+            const matchSearch =
+              !state.searchQuery ||
+              item.student.nama_siswa
+                .toLowerCase()
+                .includes(state.searchQuery) ||
+              item.assignment.judul_tugas
+                .toLowerCase()
+                .includes(state.searchQuery) ||
+              item.course.nama_kelas.toLowerCase().includes(state.searchQuery);
+            return matchCourse && matchStatus && matchSearch;
+          });
+
+        if (enriched.length === 0) {
+          tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-slate-400">
+              Belum ada data pengumpulan tugas sesuai filter yang dipilih.
+            </td>
+          </tr>
+        `;
+          return;
+        }
+
+        const statusBadges = {
+          TURNED_IN: `<span class="px-2.5 py-1 rounded-full bg-indigo-50 text-brand font-semibold text-[11px]">Terkumpul</span>`,
+          RETURNED: `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 font-semibold text-[11px]">Dinilai</span>`,
+          LATE: `<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 font-semibold text-[11px]">Terlambat</span>`,
+          CREATED: `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 font-semibold text-[11px]">Belum Kumpul</span>`,
+        };
+
+        tbody.innerHTML = enriched
+          .map(
+            (item) => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-brand-light text-brand font-bold text-xs flex items-center justify-center shrink-0">
+                ${item.student.nama_siswa.substring(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <p class="font-semibold text-slate-800">${item.student.nama_siswa}</p>
+                <p class="text-[11px] text-slate-400">${item.student.email_siswa}</p>
+              </div>
+            </div>
+          </td>
+          <td class="py-3.5 px-4">
+            <p class="font-semibold text-slate-800">${item.assignment.judul_tugas}</p>
+            <p class="text-[11px] text-slate-400">${item.course.nama_kelas}</p>
+          </td>
+          <td class="py-3.5 px-4">${statusBadges[item.status_pengumpulan] || item.status_pengumpulan}</td>
+          <td class="py-3.5 px-4 text-slate-500">${formatRelativeTime(item.waktu_kumpul)}</td>
+          <td class="py-3.5 px-4 font-bold text-slate-800">
+            ${item.nilai !== null && item.nilai !== undefined ? `${item.nilai} / ${item.assignment.poin_maksimal}` : "-"}
+          </td>
+          <td class="py-3.5 px-4 text-right">
+            <button type="button" onclick="window.openGradeModal('${item.id}')"
+              class="px-3 py-1.5 rounded-xl bg-brand-light hover:bg-brand text-brand hover:text-white font-semibold text-[11px] transition">
+              Beri Nilai
+            </button>
+          </td>
+        </tr>
+      `,
+          )
+          .join("");
+      };
+
+      window.openGradeModal = function (submissionId) {
+        const sub = state.submissions.find((s) => s.id === submissionId);
+        if (!sub) return;
+        const student = state.students.find((s) => s.id === sub.student_id);
+        const assignment = state.assignments.find(
+          (a) => a.id === sub.assignment_id,
+        );
+
+        openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-900">Input Penilaian Tugas</h3>
+          <button type="button" onclick="window.closeModal()" class="text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="space-y-4 text-xs">
+          <div class="p-3.5 rounded-2xl bg-slate-50">
+            <p class="text-slate-400">Siswa</p>
+            <p class="font-bold text-slate-800 text-sm">${student?.nama_siswa || "-"}</p>
+            <p class="text-slate-500 mt-1">Tugas: <strong>${assignment?.judul_tugas || "-"}</strong></p>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nilai (Maksimal ${assignment?.poin_maksimal || 100})</label>
+            <input type="number" id="modal-grade-input" min="0" max="${assignment?.poin_maksimal || 100}" value="${sub.nilai ?? ""}"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 border border-transparent focus:border-brand focus:bg-white outline-none text-sm font-bold" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="window.closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
+            <button type="button" onclick="window.saveSubmissionGrade('${sub.id}')" class="px-5 py-2.5 rounded-2xl hero-gradient text-white font-semibold shadow-glow">Simpan Nilai</button>
+          </div>
+        </div>
+      `);
+      };
+
+      window.saveSubmissionGrade = async function (submissionId) {
+        const val = parseFloat(
+          document.getElementById("modal-grade-input").value,
+        );
+        if (isNaN(val)) {
+          showToast("Masukkan angka nilai yang valid.", "warning");
+          return;
+        }
+
+        if (IS_PREVIEW) {
+          const idx = state.submissions.findIndex((s) => s.id === submissionId);
+          if (idx !== -1) {
+            state.submissions[idx].nilai = val;
+            state.submissions[idx].status_pengumpulan = "RETURNED";
+          }
+          window.closeModal();
+          renderAllViews();
+          showToast("Nilai berhasil disimpan (Preview).", "success");
+          return;
+        }
+
+        try {
+          const { error } = await supabase
+            .from("classroom_submissions")
+            .update({
+              nilai: val,
+              status_pengumpulan: "RETURNED",
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", submissionId);
+
+          if (error) throw error;
+          await fetchAllDataFromSupabase();
+          window.closeModal();
+          renderAllViews();
+          showToast("Nilai berhasil diperbarui ke database!", "success");
+        } catch (err) {
+          showToast(`Gagal menyimpan nilai: ${err.message}`, "error");
+        }
+      };
+
+      // D. RENDER DATA SISWA & ASISTEN (HYBRID DB)
+      window.switchStudentTab = function (tab) {
+        const btnSiswa = document.getElementById("subtab-btn-siswa");
+        const btnAsisten = document.getElementById("subtab-btn-asisten");
+        const panelSiswa = document.getElementById("panel-data-siswa");
+        const panelAsisten = document.getElementById("panel-data-asisten");
+        const btnAdd = document.getElementById("btn-add-asisten");
+
+        if (tab === "siswa") {
+          btnSiswa.className =
+            "px-4 py-2 rounded-full text-xs font-semibold bg-brand text-white transition";
+          btnAsisten.className =
+            "px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-800 transition";
+          panelSiswa.classList.remove("hidden");
+          panelAsisten.classList.add("hidden");
+          btnAdd.classList.add("hidden");
+        } else {
+          btnAsisten.className =
+            "px-4 py-2 rounded-full text-xs font-semibold bg-brand text-white transition";
+          btnSiswa.className =
+            "px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-800 transition";
+          panelAsisten.classList.remove("hidden");
+          panelSiswa.classList.add("hidden");
+          btnAdd.classList.remove("hidden");
+        }
+      };
+
+      function renderStudentsAndAssistants() {
+        const tbodyStd = document.getElementById("students-table-body");
+        const filteredStd = state.students.filter(
+          (s) =>
+            s.nama_siswa.toLowerCase().includes(state.searchQuery) ||
+            s.email_siswa.toLowerCase().includes(state.searchQuery),
+        );
+
+        if (filteredStd.length === 0) {
+          tbodyStd.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada data siswa terdaftar.</td></tr>`;
+        } else {
+          tbodyStd.innerHTML = filteredStd
+            .map((std) => {
+              const course = state.courses.find((c) => c.id === std.course_id);
+              const doneCount = state.submissions.filter(
+                (sub) =>
+                  sub.student_id === std.id &&
+                  ["TURNED_IN", "RETURNED", "LATE"].includes(
+                    sub.status_pengumpulan,
+                  ),
+              ).length;
+              return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 font-semibold text-slate-800">${std.nama_siswa}</td>
+              <td class="py-3.5 px-4 text-slate-500">${std.email_siswa}</td>
+              <td class="py-3.5 px-4 text-slate-700">${course?.nama_kelas || "-"}</td>
+              <td class="py-3.5 px-4 font-bold text-brand">${doneCount} Tugas</td>
+              <td class="py-3.5 px-4">
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-semibold">Aktif</span>
+              </td>
+            </tr>
+          `;
+            })
+            .join("");
+        }
+
+        // Render Asisten (users_akses)
+        const tbodyAst = document.getElementById("assistants-table-body");
+        if (state.assistants.length === 0) {
+          tbodyAst.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Belum ada akun asisten yang dibuat.</td></tr>`;
+        } else {
+          tbodyAst.innerHTML = state.assistants
+            .map(
+              (ast) => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3.5 px-4 font-semibold text-slate-800">${ast.nama_lengkap}</td>
+            <td class="py-3.5 px-4 font-mono text-brand">${ast.username}</td>
+            <td class="py-3.5 px-4 capitalize">${ast.role || "asisten"}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button type="button" onclick="window.deleteAssistant('${ast.id}')" class="text-rose-500 hover:text-rose-700 font-semibold text-xs">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `,
+            )
+            .join("");
+        }
+      }
+
+      window.openAddAssistantModal = function () {
+        openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-900">Tambah Akun Asisten / Co-Trainer</h3>
+          <button type="button" onclick="window.closeModal()" class="text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+            <input type="text" id="new-ast-name" placeholder="Nama Asisten" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Username Login</label>
+            <input type="text" id="new-ast-user" placeholder="asisten_kelas1" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Password Akses</label>
+            <input type="text" id="new-ast-pass" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+          </div>
+          <div class="flex justify-end gap-2 pt-3">
+            <button type="button" onclick="window.closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
+            <button type="button" onclick="window.createAssistantAccount()" class="px-5 py-2.5 rounded-2xl hero-gradient text-white font-semibold shadow-glow">Simpan Akun</button>
+          </div>
+        </div>
+      `);
+      };
+
+      window.createAssistantAccount = async function () {
+        const nama_lengkap = document
+          .getElementById("new-ast-name")
+          .value.trim();
+        const username = document.getElementById("new-ast-user").value.trim();
+        const password = document.getElementById("new-ast-pass").value.trim();
+
+        if (!nama_lengkap || !username || !password) {
+          showToast("Semua kolom wajib diisi.", "warning");
+          return;
+        }
+
+        if (IS_PREVIEW) {
+          state.assistants.push({
+            id: `ast-${Date.now()}`,
+            nama_lengkap,
+            username,
+            password,
+            role: "asisten",
+          });
+          window.closeModal();
+          renderStudentsAndAssistants();
+          showToast("Akun asisten ditambahkan (Preview).", "success");
+          return;
+        }
+
+        try {
+          const { error } = await supabase
+            .from("users_akses")
+            .insert([{ nama_lengkap, username, password, role: "asisten" }]);
+          if (error) throw error;
+          await fetchAllDataFromSupabase();
+          window.closeModal();
+          renderStudentsAndAssistants();
+          showToast("Akun asisten berhasil dibuat di Supabase!", "success");
+        } catch (err) {
+          showToast(`Gagal menambah asisten: ${err.message}`, "error");
+        }
+      };
+
+      window.deleteAssistant = async function (id) {
+        if (IS_PREVIEW) {
+          state.assistants = state.assistants.filter((a) => a.id !== id);
+          renderStudentsAndAssistants();
+          return;
+        }
+        try {
+          const { error } = await supabase
+            .from("users_akses")
+            .delete()
+            .eq("id", id);
+          if (error) throw error;
+          await fetchAllDataFromSupabase();
+          renderStudentsAndAssistants();
+          showToast("Akun asisten dihapus.", "info");
+        } catch (err) {
+          showToast(`Gagal menghapus: ${err.message}`, "error");
+        }
+      };
+
+      // Modal Tambah Kelas Manual (Jika belum terhubung OAuth)
+      window.openManualCourseModal = function () {
+        openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-900">Tambah Kelas Manual</h3>
+          <button type="button" onclick="window.closeModal()" class="text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Kelas / Mata Kuliah</label>
+            <input type="text" id="man-course-name" placeholder="Contoh: Algoritma & Pemrograman" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Bagian / Rombel</label>
+              <input type="text" id="man-course-sec" placeholder="Kelas A" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Kode Classroom</label>
+              <input type="text" id="man-course-code" placeholder="abc1234" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-3">
+            <button type="button" onclick="window.closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
+            <button type="button" onclick="window.saveManualCourse()" class="px-5 py-2.5 rounded-2xl hero-gradient text-white font-semibold shadow-glow">Simpan Kelas</button>
+          </div>
+        </div>
+      `);
+      };
+
+      window.saveManualCourse = async function () {
+        const nama_kelas = document
+          .getElementById("man-course-name")
+          .value.trim();
+        const bagian =
+          document.getElementById("man-course-sec").value.trim() || "Umum";
+        const kode_kelas =
+          document.getElementById("man-course-code").value.trim() || "manual";
+
+        if (!nama_kelas) {
+          showToast("Nama kelas wajib diisi.", "warning");
+          return;
+        }
+
+        const newCourse = {
+          id: `manual-${Date.now()}`,
+          nama_kelas,
+          bagian,
+          kode_kelas,
+          jumlah_siswa: 0,
+          status_kelas: "ACTIVE",
+          last_synced_at: new Date().toISOString(),
+        };
+
+        if (IS_PREVIEW) {
+          state.courses.push(newCourse);
+          window.closeModal();
+          populateCourseFilters();
+          renderAllViews();
+          showToast("Kelas berhasil ditambahkan (Preview).", "success");
+          return;
+        }
+
+        try {
+          const { error } = await supabase
+            .from("classroom_courses")
+            .insert([newCourse]);
+          if (error) throw error;
+          await fetchAllDataFromSupabase();
+          window.closeModal();
+          populateCourseFilters();
+          renderAllViews();
+          showToast("Kelas berhasil disimpan ke Supabase!", "success");
+        } catch (err) {
+          showToast(`Gagal menyimpan kelas: ${err.message}`, "error");
+        }
+      };
+
+      // E. RENDER PANEL KANAN LIVE ACTIVITY (MIRIP PANEL "FRIENDS" DI GAMBAR)
+      window.switchRightPanelTab = function (tab) {
+        state.rightPanelTab = tab;
+        const btnAct = document.getElementById("right-tab-activities");
+        const btnPen = document.getElementById("right-tab-pending");
+
+        if (tab === "activities") {
+          btnAct.className =
+            "py-1.5 px-3 rounded-full text-xs font-semibold bg-brand text-white shadow-sm transition";
+          btnPen.className =
+            "py-1.5 px-3 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-800 transition";
+        } else {
+          btnPen.className =
+            "py-1.5 px-3 rounded-full text-xs font-semibold bg-brand text-white shadow-sm transition";
+          btnAct.className =
+            "py-1.5 px-3 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-800 transition";
+        }
+        renderRightLivePanel();
+        lucide.createIcons();
+      };
+
+      function renderRightLivePanel() {
+        const feedContainer = document.getElementById("right-panel-feed");
+        const avatarCluster = document.getElementById("live-radar-avatars");
+
+        const items = state.submissions.filter((sub) =>
+          state.rightPanelTab === "activities"
+            ? ["TURNED_IN", "RETURNED", "LATE"].includes(sub.status_pengumpulan)
+            : sub.status_pengumpulan === "CREATED",
+        );
+
+        if (items.length === 0) {
+          feedContainer.innerHTML = `
+          <div class="text-center py-8 text-xs text-slate-400">
+            ${state.rightPanelTab === "activities" ? "Belum ada aktivitas pengumpulan terbaru." : "Semua siswa sudah mengumpulkan tugas!"}
+          </div>
+        `;
+        } else {
+          const avatarColors = [
+            "bg-indigo-100 text-brand",
+            "bg-rose-100 text-rose-600",
+            "bg-emerald-100 text-emerald-600",
+            "bg-amber-100 text-amber-600",
+          ];
+          feedContainer.innerHTML = items
+            .slice(0, 8)
+            .map((sub, i) => {
+              const student = state.students.find(
+                (s) => s.id === sub.student_id,
+              ) || { nama_siswa: "Siswa" };
+              const assignment = state.assignments.find(
+                (a) => a.id === sub.assignment_id,
+              ) || { judul_tugas: "Tugas" };
+              const colorClass = avatarColors[i % avatarColors.length];
+
+              return `
+            <div onclick="window.openGradeModal('${sub.id}')" class="flex items-center justify-between gap-2.5 p-2 rounded-2xl hover:bg-slate-50 cursor-pointer transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full ${colorClass} font-bold text-xs flex items-center justify-center shrink-0">
+                  ${student.nama_siswa.substring(0, 2).toUpperCase()}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-800 truncate">${student.nama_siswa}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${assignment.judul_tugas}</p>
+                  <p class="text-[10px] text-slate-400">${formatRelativeTime(sub.waktu_kumpul)}</p>
+                </div>
+              </div>
+              <button type="button" class="text-slate-400 hover:text-brand shrink-0">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+            })
+            .join("");
+        }
+
+        // Render Mini Avatar Cluster di Radar Bawah
+        avatarCluster.innerHTML = state.students
+          .slice(0, 4)
+          .map(
+            (s, idx) => `
+        <div class="w-7 h-7 rounded-full border-2 border-white ${idx % 2 === 0 ? "bg-brand text-white" : "bg-accent-pink text-white"} text-[10px] font-bold flex items-center justify-center">
+          ${s.nama_siswa.substring(0, 1).toUpperCase()}
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      // =========================================================================
+      // 10. BOOTSTRAP APLIKASI
+      // =========================================================================
+      document.addEventListener("DOMContentLoaded", async () => {
+        setupAuthUI();
+        await checkExistingSession();
+        lucide.createIcons();
+      });
+    </script>
+  </body>
+</html>
