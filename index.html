@@ -946,15 +946,29 @@
                   Akun Akses Asisten (Hybrid DB)
                 </button>
               </div>
-              <button
-                type="button"
-                id="btn-add-asisten"
-                onclick="window.openAddAssistantModal()"
-                class="hidden px-4 py-2.5 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow flex items-center gap-2"
-              >
-                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Akun
-                Asisten
-              </button>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="btn-batch-nim"
+                  onclick="window.openBatchNimModal()"
+                  class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-brand/40 text-slate-700 text-xs font-semibold shadow-sm flex items-center gap-2 transition"
+                >
+                  <i
+                    data-lucide="file-spreadsheet"
+                    class="w-4 h-4 text-brand"
+                  ></i>
+                  Cocokkan NIM / Email
+                </button>
+                <button
+                  type="button"
+                  id="btn-add-asisten"
+                  onclick="window.openAddAssistantModal()"
+                  class="hidden px-4 py-2.5 rounded-2xl hero-gradient text-white text-xs font-semibold shadow-glow flex items-center gap-2"
+                >
+                  <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Akun
+                  Asisten
+                </button>
+              </div>
             </div>
 
             <!-- Panel Daftar Siswa -->
@@ -1058,7 +1072,7 @@
                       class="w-full px-4 py-2.5 bg-slate-100 rounded-2xl text-xs text-slate-800 outline-none focus:bg-white focus:border-brand border border-transparent transition"
                     />
                     <p class="text-[11px] text-slate-400 mt-1">
-                      Pastikan domain Blogger Anda sudah ditambahkan pada
+                      Pastikan domain website Anda sudah ditambahkan pada
                       <em>Authorized JavaScript origins</em> di Google Cloud
                       Console.
                     </p>
@@ -1080,6 +1094,10 @@
                       <li>
                         <code>classroom.rosters.readonly</code> (Membaca profil
                         & daftar siswa)
+                      </li>
+                      <li>
+                        <code>classroom.profile.emails</code> (Membaca alamat
+                        email asli siswa)
                       </li>
                       <li>
                         <code>classroom.coursework.students</code> (Membaca
@@ -1751,9 +1769,7 @@
 
         // Update Info Pengaturan
         document.getElementById("input-google-client-id").value =
-          state.googleClientId !== DEFAULT_GOOGLE_CLIENT_ID
-            ? state.googleClientId
-            : "";
+          state.googleClientId || "";
         document.getElementById("settings-mode-badge").textContent = IS_PREVIEW
           ? "Mode Preview Lokal"
           : "Produksi (Supabase Live)";
@@ -1870,6 +1886,7 @@
       const GOOGLE_SCOPES = [
         "https://www.googleapis.com/auth/classroom.courses.readonly",
         "https://www.googleapis.com/auth/classroom.rosters.readonly",
+        "https://www.googleapis.com/auth/classroom.profile.emails",
         "https://www.googleapis.com/auth/classroom.coursework.students",
       ].join(" ");
 
@@ -2028,7 +2045,7 @@
           for (const gc of gCourses) {
             // Ambil Daftar Siswa pada kelas ini
             const studentsData = await fetchGoogleClassroomEndpoint(
-              `courses/${gc.id}/students`,
+              `courses/${gc.id}/students?pageSize=100`,
             ).catch(() => ({ students: [] }));
             const gStudents = studentsData.students || [];
 
@@ -2047,17 +2064,35 @@
             const studentMap = {};
             for (const gs of gStudents) {
               const profile = gs.profile || {};
+              const rawEmail = profile.emailAddress || "";
+              const fullName = profile.name?.fullName || "Siswa Classroom";
+
+              // Cek apakah email asli (@webmail.uad.ac.id) dikembalikan oleh Google API
+              const isRealEmail =
+                rawEmail && !rawEmail.endsWith("@classroom.google.com");
+              const finalEmail = isRealEmail
+                ? rawEmail
+                : `${gs.userId}@classroom.google.com`;
+
+              // Ekstrak NIM otomatis jika format email adalah nim@webmail.uad.ac.id
+              const nimMatch = isRealEmail ? rawEmail.split("@")[0] : null;
+              const displayName = nimMatch
+                ? `${fullName} (${nimMatch})`
+                : fullName;
+
               const { data: upsertedStd } = await supabase
                 .from("classroom_students")
                 .upsert(
                   {
                     course_id: gc.id,
                     google_user_id: gs.userId,
-                    nama_siswa: profile.name?.fullName || "Siswa Classroom",
-                    email_siswa:
-                      profile.emailAddress ||
-                      `${gs.userId}@classroom.google.com`,
-                    avatar_url: profile.photoUrl || "",
+                    nama_siswa: displayName,
+                    email_siswa: finalEmail,
+                    avatar_url: profile.photoUrl
+                      ? profile.photoUrl.startsWith("http")
+                        ? profile.photoUrl
+                        : `https:${profile.photoUrl}`
+                      : "",
                   },
                   { onConflict: "course_id,google_user_id" },
                 )
@@ -2267,7 +2302,7 @@
         document.getElementById("stat-ungraded-count").textContent =
           `${ungradedCount} Tugas`;
 
-        // Render 3 Kartu Progres Kelas di Bagian Bawah (Mirip Bicycle Drill, Jogging Hero, Healthy Busy)
+        // Render 3 Kartu Progres Kelas di Bagian Bawah
         const grid = document.getElementById("overview-courses-grid");
         if (state.courses.length === 0) {
           grid.innerHTML = `
@@ -2571,13 +2606,14 @@
         }
       };
 
-      // D. RENDER DATA SISWA & ASISTEN (HYBRID DB)
+      // D. RENDER DATA SISWA & ASISTEN (HYBRID DB + BATCH NIM MAPPING)
       window.switchStudentTab = function (tab) {
         const btnSiswa = document.getElementById("subtab-btn-siswa");
         const btnAsisten = document.getElementById("subtab-btn-asisten");
         const panelSiswa = document.getElementById("panel-data-siswa");
         const panelAsisten = document.getElementById("panel-data-asisten");
         const btnAdd = document.getElementById("btn-add-asisten");
+        const btnBatchNim = document.getElementById("btn-batch-nim");
 
         if (tab === "siswa") {
           btnSiswa.className =
@@ -2587,6 +2623,7 @@
           panelSiswa.classList.remove("hidden");
           panelAsisten.classList.add("hidden");
           btnAdd.classList.add("hidden");
+          btnBatchNim?.classList.remove("hidden");
         } else {
           btnAsisten.className =
             "px-4 py-2 rounded-full text-xs font-semibold bg-brand text-white transition";
@@ -2595,6 +2632,142 @@
           panelAsisten.classList.remove("hidden");
           panelSiswa.classList.add("hidden");
           btnAdd.classList.remove("hidden");
+          btnBatchNim?.classList.add("hidden");
+        }
+      };
+
+      window.openBatchNimModal = function () {
+        const courseOptions = state.courses
+          .map((c) => `<option value="${c.id}">${c.nama_kelas}</option>`)
+          .join("");
+
+        openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-900">Cocokkan NIM & Email (@webmail.uad.ac.id)</h3>
+          <button type="button" onclick="window.closeModal()" class="text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-500 leading-relaxed">
+            Gunakan fitur ini jika kebijakan Google Workspace menyembunyikan email asli siswa. Tempel daftar <strong>NIM, Nama Siswa</strong> (pisahkan dengan koma atau tab dari Excel/Spreadsheet).
+          </p>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Pilih Kelas Target</label>
+            <select id="batch-nim-course" class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none font-semibold text-slate-700">
+              ${courseOptions || '<option value="">Belum ada kelas</option>'}
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Data NIM & Nama (1 siswa per baris)</label>
+            <textarea id="batch-nim-textarea" rows="6" placeholder="Contoh:&#10;2500018001, KEN SIAW&#10;2500018002, ZUL FATIHAH"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 outline-none font-mono text-[11px]"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="window.closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
+            <button type="button" onclick="window.processBatchNimMapping()" class="px-5 py-2.5 rounded-2xl hero-gradient text-white font-semibold shadow-glow">Proses & Update Email</button>
+          </div>
+        </div>
+      `);
+      };
+
+      window.processBatchNimMapping = async function () {
+        const courseId = document.getElementById("batch-nim-course").value;
+        const rawText = document
+          .getElementById("batch-nim-textarea")
+          .value.trim();
+
+        if (!courseId || !rawText) {
+          showToast("Pilih kelas dan isi daftar NIM & Nama siswa.", "warning");
+          return;
+        }
+
+        const lines = rawText.split(/\r?\n/).filter((l) => l.trim());
+        const listData = [];
+
+        for (const line of lines) {
+          const parts = line.includes("\t")
+            ? line.split("\t")
+            : line.split(",");
+          if (parts.length >= 2) {
+            const colA = parts[0].trim();
+            const colB = parts[1].trim();
+            if (/^\d+$/.test(colA)) {
+              listData.push({ nim: colA, nama: colB });
+            } else {
+              listData.push({ nama: colA, nim: colB });
+            }
+          }
+        }
+
+        if (listData.length === 0) {
+          showToast(
+            "Format tidak terbaca. Gunakan format: NIM, NAMA SISWA",
+            "error",
+          );
+          return;
+        }
+
+        let updatedCount = 0;
+
+        if (IS_PREVIEW) {
+          for (const item of listData) {
+            const targetName = item.nama.toUpperCase();
+            const matched = state.students.find(
+              (s) =>
+                s.course_id === courseId &&
+                s.nama_siswa.toUpperCase().includes(targetName),
+            );
+            if (matched) {
+              matched.nama_siswa = `${item.nama.toUpperCase()} (${item.nim})`;
+              matched.email_siswa = `${item.nim}@webmail.uad.ac.id`;
+              updatedCount++;
+            }
+          }
+          window.closeModal();
+          renderAllViews();
+          showToast(
+            `${updatedCount} data siswa berhasil dicocokkan (Preview).`,
+            "success",
+          );
+          return;
+        }
+
+        try {
+          const { data: students, error } = await supabase
+            .from("classroom_students")
+            .select("id, nama_siswa")
+            .eq("course_id", courseId);
+
+          if (error) throw error;
+
+          for (const item of listData) {
+            const targetName = item.nama.toUpperCase();
+            const matched = (students || []).find((s) =>
+              s.nama_siswa.toUpperCase().includes(targetName),
+            );
+
+            if (matched) {
+              await supabase
+                .from("classroom_students")
+                .update({
+                  nama_siswa: `${item.nama.toUpperCase()} (${item.nim})`,
+                  email_siswa: `${item.nim}@webmail.uad.ac.id`,
+                })
+                .eq("id", matched.id);
+              updatedCount++;
+            }
+          }
+
+          await fetchAllDataFromSupabase();
+          window.closeModal();
+          renderAllViews();
+          showToast(
+            `${updatedCount} email siswa berhasil diperbarui ke @webmail.uad.ac.id!`,
+            "success",
+          );
+        } catch (err) {
+          showToast(`Gagal mencocokkan NIM: ${err.message}`, "error");
         }
       };
 
